@@ -1,4 +1,6 @@
 import '../service_locator.dart';
+import 'dose_runs.dart';
+import 'report_window.dart';
 import 'rapport_strings.dart';
 
 /// Alle databasegegevens die de rapport-secties gebruiken, plus de
@@ -211,41 +213,20 @@ class _PeriodData {
   }
 }
 
-/// Totals uit het weekoverzicht, hergebruikt in de samenvatting.
-/// Eén gecomprimeerd blok van aaneengesloten dagen met dezelfde dosis.
-class _DoseBlock {
-  _DoseBlock(this.start, this.end, this.days, this.dose);
-  DateTime start;
-  DateTime end;
-  int days;
-  final String dose;
-}
-
 /// Eén medicatiegebeurtenis in de weekcontext.
 class _MedEvent {
   _MedEvent.change(this.datum, this.naam, this.dosis, this.eenheid)
-      : eind = null,
-        dosisB = null,
-        stop = false;
-  _MedEvent.reeks(
-      this.datum, this.eind, this.naam, this.dosis, this.dosisB, this.eenheid)
       : stop = false;
   _MedEvent.stop(this.datum, this.naam)
-      : eind = null,
-        dosis = '',
-        dosisB = null,
+      : dosis = '',
         eenheid = '',
         stop = true;
 
   final DateTime datum;
-  final DateTime? eind;
   final String naam;
   final String dosis;
-  final String? dosisB;
   final String eenheid;
   final bool stop;
-
-  bool get isReeks => eind != null;
 }
 
 class _WeeklyTotals {
@@ -275,21 +256,15 @@ class _WeeklyTotals {
   /// een aan de beurt was)? Dan tonen we 0/0 i.p.v. de regel weg te laten.
   bool hasScheduledDoses = false;
 
-  /// Telt de medicatietelling vandaag mee (er is vandaag een dosis
-  /// ingenomen) of alleen t/m gisteravond?
-  bool medicationCutoffIsToday = true;
-
-  /// Ligt de rapportperiode (deels) op of na vandaag? Alleen dan is een
-  /// 't/m vandaag'- of 't/m gisteravond'-label zinvol.
-  bool periodIncludesToday = true;
-
-  /// Aantal afgeronde dagen (de lopende dag telt niet mee zolang de
-  /// medicatietelling t/m gisteravond loopt).
+  /// Aantal afgeronde dagen (de lopende dag telt niet mee).
   int completedDays = 0;
   int activeCompletedDays = 0;
 
   /// Heeft de lopende dag al invoer, terwijl hij buiten de telling valt?
   bool todayHasEntries = false;
+
+  /// Doses van vandaag die op het generatiemoment nog niet verstreken zijn.
+  int upcomingToday = 0;
 }
 
 /// Generates comprehensive reports for bipolar disorder management
@@ -360,56 +335,24 @@ class RapportGenerator {
         ? RapportStrings.withLocale(localeCode)
         : RapportStrings();
     final generatedAt = now ?? DateTime.now();
-    final eind = endDate ?? DateTime(generatedAt.year, generatedAt.month, generatedAt.day);
+    final eind = endDate ??
+        DateTime(generatedAt.year, generatedAt.month, generatedAt.day);
     final start = startDate ?? periodStart(eind, days);
-    // Kalenderdagen via UTC-datums: over de zomertijdovergang heen is het
-    // verschil anders 23 uur en zou .inDays één dag tekort tellen.
-    final periodeDagen = DateTime.utc(eind.year, eind.month, eind.day)
-            .difference(DateTime.utc(start.year, start.month, start.day))
-            .inDays +
-        1;
+    final window = ReportWindow(
+      startDate: start,
+      endDate: eind,
+      generatedAt: generatedAt,
+    );
+    final periodeDagen = window.totalCalendarDays;
     final startStr = _dateStr(start);
     final endStr = _dateStr(eind);
 
     final buf = StringBuffer();
-    await _buildHeader(
-      buf,
-      s,
-      start,
-      eind,
-      generatedAt,
-      afgerondeDagen: periodeDagen -
-          (eind.isBefore(
-                  DateTime(generatedAt.year, generatedAt.month, generatedAt.day))
-              ? 0
-              : 1),
-    );
+    await _buildHeader(buf, s, start, eind, generatedAt, window: window);
 
     final period = await _loadPeriodData(start, eind);
-
-    // Medicatie-cutoff. Vandaag telt alleen mee als er vandaag al een dosis
-    // is ingenomen; anders rekenen we — net als het label 't/m gisteravond'
-    // — tot en met gisteren. Zo tellen samenvatting, weekoverzicht en het
-    // medicatieverloop exact dezelfde doses.
-    final vandaag = DateTime(generatedAt.year, generatedAt.month, generatedAt.day);
-    final periodeBevatVandaag = !eind.isBefore(vandaag);
-    // Alleen vaste (geplande) middelen bepalen de cutoff: een PRN-inname
-    // vandaag mag de telling van de vaste doses niet naar 't/m vandaag'
-    // verschuiven.
-    final vandaagGenomen = period.medicationGroups.any((groep) {
-      final heeftSchema = groep.any((m) =>
-          period.schedulesFor(_asInt(m['id'])).isNotEmpty);
-      if (!heeftSchema) return false;
-      return period.takenOnMerged(_asInt(groep.first['id']), _dateStr(vandaag)) > 0;
-    });
-    final cutoffIsToday = !periodeBevatVandaag || vandaagGenomen;
-    final medNow = cutoffIsToday
-        ? generatedAt
-        : DateTime(generatedAt.year, generatedAt.month, generatedAt.day - 1, 23, 59);
-    // Bij een telling t/m gisteravond doet de lopende dag ook niet mee in
-    // de week- en correlatesecties.
     final peilDatum =
-        (!cutoffIsToday && periodeBevatVandaag) ? vandaag : null;
+        window.hasOngoingDay ? DateTime(generatedAt.year, generatedAt.month, generatedAt.day) : null;
 
     final srmRange = await db.getSrmActivitiesRange(startStr, endStr);
     final srmByDate = <String, List<Map<String, dynamic>>>{};
@@ -421,18 +364,15 @@ class RapportGenerator {
     final totals = _computeTotals(
       period,
       pScores,
-      medNow,
-      periodeDagen,
-      cutoffIsToday: cutoffIsToday,
-      periodIncludesToday: periodeBevatVandaag,
-      generatedToday: vandaag,
+      generatedAt,
+      window,
     );
     _buildSummary(buf, s, totals);                     // 2. Samenvatting
-    await _buildWeeklyOverview(buf, s, period, pScores, medNow, totDatum: peilDatum); // 3. Weekoverzicht
-    await _buildMedicationSection(buf, s, period, medNow); // 4. Medicatie
+    await _buildWeeklyOverview(buf, s, period, pScores, generatedAt, window: window, totDatum: peilDatum); // 3. Weekoverzicht
+    await _buildMedicationSection(buf, s, period, generatedAt, window); // 4. Medicatie
     await _buildMedicationSchema(buf, s, period);      // 5. Mediciatieschema
     await _buildDagboek(buf, s, startStr, endStr);     // 6. Dagboek
-    _buildCorrelation(buf, s, period, pScores, medNow, totDatum: peilDatum); // 7. Correlaties
+    _buildCorrelation(buf, s, period, pScores, generatedAt, window: window, totDatum: peilDatum); // 7. Correlaties
     await _buildMoodCheck(buf, s, startStr, endStr);   // 8. Stemmingscheck (alleen bij data)
     await _buildEpisodes(buf, s, period);
     await _buildProdromalWarnings(buf, s, periodeDagen);
@@ -452,14 +392,17 @@ class RapportGenerator {
     DateTime startDate,
     DateTime endDate,
     DateTime now, {
-    int afgerondeDagen = 0,
+    required ReportWindow window,
   }) async {
     buf.writeln(s.lifeChartTitle);
     buf.writeln();
     buf.writeln(s.disclaimer);
     buf.writeln();
-    final dagenLabel =
-        afgerondeDagen > 0 ? ' (${s.afgerondeDagen(afgerondeDagen)})' : '';
+    final dagenLabel = window.totalCalendarDays == 0
+        ? ''
+        : window.hasOngoingDay
+            ? ' (${s.afgerondeDagenMetLopende(window.completedDays, window.totalCalendarDays)})'
+            : ' (${s.afgerondeDagen(window.completedDays)})';
     buf.writeln(
         '${s.period} ${_formatNL(startDate)} ${s.to} ${_formatNL(endDate)}$dagenLabel'
         ' · ${s.generated} ${_formatNL(now)} '
@@ -682,33 +625,38 @@ class RapportGenerator {
   _WeeklyTotals _computeTotals(
     _PeriodData period,
     Map<String, double> pScores,
-    DateTime now,
-    int periodeDagen, {
-    bool cutoffIsToday = true,
-    bool periodIncludesToday = true,
-    DateTime? generatedToday,
-  }) {
+    DateTime generatedAt,
+    ReportWindow window,
+  ) {
     final totals = _WeeklyTotals();
-    totals.calendarDays = periodeDagen;
-    totals.medicationCutoffIsToday = cutoffIsToday;
-    totals.periodIncludesToday = periodIncludesToday;
-    // Loopt de medicatietelling t/m gisteravond, dan is de lopende dag nog
-    // geen afgeronde dag: hij telt niet mee in de gemiddelden en in
-    // 'Dagen met data', maar wordt wel als 'deels ingevuld' gemeld.
-    final sluitVandaagUit =
-        !cutoffIsToday && periodIncludesToday && generatedToday != null;
-    totals.completedDays = sluitVandaagUit ? periodeDagen - 1 : periodeDagen;
+    totals.calendarDays = window.totalCalendarDays;
+    totals.completedDays = window.completedDays;
+    final vandaagUtc =
+        DateTime.utc(generatedAt.year, generatedAt.month, generatedAt.day);
+
     for (final d in period.allDays) {
       final dateStr = _dateStr(d);
+      final isVandaag = DateTime.utc(d.year, d.month, d.day)
+          .isAtSameMomentAs(vandaagUtc);
 
       final mood = period.moodOn(d);
       final sleep = period.sleepOn(d);
       final pScore = pScores[dateStr];
-      final isVandaag = sluitVandaagUit &&
-          d.year == generatedToday.year &&
-          d.month == generatedToday.month &&
-          d.day == generatedToday.day;
-      if (isVandaag) {
+
+      // Medicatiedoses tellen wel voor de lopende dag: een dose van vandaag
+      // is verstreken zodra het tijdstip voorbij is (of al ingenomen).
+      for (final group in period.medicationGroups) {
+        final tijden = period.doseTimesOn(group, d);
+        if (tijden.isNotEmpty) totals.hasScheduledDoses = true;
+        final dose = _countGroupDoses(period, d, group, generatedAt);
+        totals.intakeCount += dose.expected;
+        totals.takenCount += dose.taken;
+      }
+
+      // De lopende dag is nog niet afgerond: hij telt niet mee in de
+      // gemiddelden en in 'Dagen met data', maar wordt wel gemeld als
+      // er al invoer is.
+      if (isVandaag && window.hasOngoingDay) {
         if (mood != null || sleep != null || pScore != null) {
           totals.todayHasEntries = true;
         }
@@ -737,31 +685,39 @@ class RapportGenerator {
         if (totals.pMin == null || pScore < totals.pMin!) totals.pMin = pScore;
         if (totals.pMax == null || pScore > totals.pMax!) totals.pMax = pScore;
       }
-      // Actieve dag: enige invoer (stemming, slaap of gelogd anker). Een
-      // lege kalenderdag — inclusief een nog niet ingevulde vandaag —
-      // telt niet mee in de gemiddelden.
+      // Actieve dag: enige invoer (stemming, slaap of gelogd anker).
       if (mood != null || sleep != null || pScore != null) {
         totals.activeDays++;
         totals.activeCompletedDays++;
       }
-      for (final group in period.medicationGroups) {
-        final tijden = period.doseTimesOn(group, d);
-        if (tijden.isNotEmpty) totals.hasScheduledDoses = true;
-        final dose = _countGroupDoses(period, d, group, now);
-        totals.intakeCount += dose.expected;
-        totals.takenCount += dose.taken;
-      }
     }
-    // Zijn er vandaag nog doses waarvan de tijd nog niet verstreken is?
-    final vandaag = DateTime(now.year, now.month, now.day);
-    for (final group in period.medicationGroups) {
-      for (final t in period.doseTimesOn(group, vandaag)) {
-        if (!isDoseDue(date: vandaag, scheduledTime: t, now: now)) {
-          totals.todayHasOpenDoses = true;
-          break;
-        }
+
+    // Doses van vandaag die nog moeten komen: niet meegeteld als verstreken.
+    // Alleen zinvol als de periode op de lopende dag eindigt.
+    if (window.hasOngoingDay)
+      for (final group in period.medicationGroups) {
+      final tijden = period.doseTimesOn(group, DateTime(generatedAt.year,
+          generatedAt.month, generatedAt.day));
+      final anyId = _asInt(group.first['id']);
+      final takenToday =
+          period.takenOnMerged(anyId, _dateStr(DateTime(generatedAt.year,
+                  generatedAt.month, generatedAt.day))) >
+              0;
+      for (final t in tijden) {
+        if (takenToday) continue;
+        final parts = t.split(':');
+        final uur = int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 23;
+        final minuut =
+            int.tryParse(parts.length > 1 ? parts[1] : '') ?? 59;
+        final scheduledAt = DateTime(
+          generatedAt.year,
+          generatedAt.month,
+          generatedAt.day,
+          uur,
+          minuut,
+        );
+        if (!window.isDoseElapsed(scheduledAt)) totals.upcomingToday++;
       }
-      if (totals.todayHasOpenDoses) break;
     }
     return totals;
   }
@@ -775,6 +731,7 @@ class RapportGenerator {
     Map<String, double> pScores,
     DateTime now, {
     DateTime? totDatum,
+    required ReportWindow window,
   }) async {
     // Dagboek-entries per dag, voor de "Notities / Ankers"-kolom
     final dagboek = await db.getDagboekRange(
@@ -796,7 +753,7 @@ class RapportGenerator {
 
     // Gebeurtenissen in het medicatieverloop (dosiswijziging of stop) die
     // als context in de weekrij horen.
-    final medEvents = _medicationEvents(period);
+    final medEvents = _medicationEvents(period, window);
 
     // Loop per week (nieuwste week eerst). De weken bestrijken exact de
     // rapportperiode: dezelfde grenzen als de header en de samenvatting.
@@ -957,7 +914,10 @@ class RapportGenerator {
 
   /// Medicatiegebeurtenissen per dag: dosiswijzigingen (afgeleid uit de
   /// dosering die bij de inname is vastgelegd) en stopmomenten.
-  Map<String, List<_MedEvent>> _medicationEvents(_PeriodData period) {
+  Map<String, List<_MedEvent>> _medicationEvents(
+    _PeriodData period,
+    ReportWindow window,
+  ) {
     final events = <String, List<_MedEvent>>{};
     final start = _dateStr(period.startDate);
     final eind = _dateStr(period.endDate);
@@ -983,7 +943,7 @@ class RapportGenerator {
         }
       }
 
-      // Dosiswijzigingen: per dag de vastgelegde dosering.
+      // Dosiswijzigingen: dezelfde runs als het medicatieverloop.
       final perDag = <String, String>{};
       for (final entry in period.intakesByDate.entries) {
         for (final row in entry.value) {
@@ -994,62 +954,18 @@ class RapportGenerator {
           perDag.putIfAbsent(entry.key, () => RapportStrings.fmtDose(dosis));
         }
       }
-      final datums = perDag.keys.toList()..sort();
-      final dagen = <DateTime>[];
-      final doses = <String>[];
-      for (final d in datums) {
-        final datum = DateTime.tryParse(d);
-        if (datum == null) continue;
-        if (dagen.isNotEmpty && datum.difference(dagen.last).inDays != 1) {
-          // Gat in de reeks: behandel als nieuw begin.
-          dagen.add(datum);
-          doses.add(perDag[d]!);
-          continue;
-        }
-        dagen.add(datum);
-        doses.add(perDag[d]!);
-      }
-      final n = dagen.length;
-      final inReeks = List<bool>.filled(n, false);
-      var i = 0;
-      while (i + 3 < n) {
-        var j = i + 1;
-        if (doses[j] == doses[i]) {
-          i++;
-          continue;
-        }
-        while (j + 1 < n &&
-            dagen[j + 1].difference(dagen[j]).inDays == 1 &&
-            doses[j + 1] != doses[j] &&
-            doses[j + 1] == doses[j - 1]) {
-          // De volgende dag mag geen start van een nieuw constant blok zijn:
-          // als hij gelijk is aan de dag erna, eindigt de wisselreeks hier.
-          if (j + 2 < n &&
-              dagen[j + 2].difference(dagen[j + 1]).inDays == 1 &&
-              doses[j + 2] == doses[j + 1]) {
-            break;
-          }
-          j++;
-        }
-        if (j - i + 1 >= 4) {
-          for (var k = i; k <= j; k++) {
-            inReeks[k] = true;
-          }
-          voegToe(
-            _dateStr(dagen[i]),
-            _MedEvent.reeks(
-                dagen[i], dagen[j], naam, doses[i], doses[i + 1], eenheid),
-          );
-        }
-        i = j + 1;
-      }
-
-      // Losse wijzigingen buiten een wisselreeks.
-      for (var k = 1; k < n; k++) {
-        if (inReeks[k]) continue;
-        if (doses[k] == doses[k - 1]) continue;
-        voegToe(_dateStr(dagen[k]),
-            _MedEvent.change(dagen[k], naam, doses[k], eenheid));
+      final runs = buildDoseRuns(buildDailyDoseRecords(
+        doseByDate: perDag,
+        window: window,
+      ));
+      for (final run in runs) {
+        // De baseline-dosering aan het begin van de rapportperiode is geen
+        // wijziging.
+        if (run.startDate.isAtSameMomentAs(window.startDateUtc)) continue;
+        voegToe(
+          _dateStr(run.startDate),
+          _MedEvent.change(run.startDate, naam, run.regimenLabel, eenheid),
+        );
       }
     }
     return events;
@@ -1062,17 +978,13 @@ class RapportGenerator {
       ..sort((a, b) => a.datum.compareTo(b.datum));
     final uit = <String>[];
     for (final e in gesorteerd) {
-      final eenheid = e.eenheid.isEmpty ? '' : ' ${e.eenheid}';
       if (e.stop) {
         uit.add('*${RapportStrings.fmtDatumKort(e.datum)}: '
             '${s.stoppedEvent(e.naam)}*');
-      } else if (e.isReeks) {
-        uit.add('*${RapportStrings.fmtDatumKort(e.datum)} ${s.to} '
-            '${RapportStrings.fmtDatumKort(e.eind!)}: ${e.naam} → '
-            '${e.dosis} / ${e.dosisB}$eenheid (${s.alternatingWord})*');
       } else {
+        final alt = e.dosis.contains(' / ') ? ' (${s.alternatingWord})' : '';
         uit.add('*${RapportStrings.fmtDatumKort(e.datum)}: '
-            '${s.doseChangeEvent(e.naam, e.dosis, e.eenheid)}*');
+            '${s.doseChangeEvent(e.naam, e.dosis, e.eenheid)}$alt*');
       }
     }
     return uit.join(' · ');
@@ -1087,6 +999,7 @@ class RapportGenerator {
     Map<String, double> pScores,
     DateTime now, {
     DateTime? totDatum,
+    required ReportWindow window,
   }) {
     // Slaapduur in drie categorieën; alleen dagen met zowel stemming als
     // slaap (> 0) tellen mee.
@@ -1212,19 +1125,14 @@ class RapportGenerator {
     buf.writeln();
     buf.writeln('| ${s.summaryMetric} | ${s.summaryValue} | ${s.bandwidth} |');
     buf.writeln('|---------|--------|-------------------------|');
-    final gebruikAfgerond =
-        !totals.medicationCutoffIsToday && totals.periodIncludesToday;
-    final dagenTotaal =
-        gebruikAfgerond ? totals.completedDays : totals.calendarDays;
-    final dagenActief =
-        gebruikAfgerond ? totals.activeCompletedDays : totals.activeDays;
+    final dagenTotaal = totals.completedDays;
+    final dagenActief = totals.activeCompletedDays;
     final compleet = dagenTotaal == 0
         ? 0
         : (dagenActief * 100 / dagenTotaal).round();
-    final deels =
-        (gebruikAfgerond && totals.todayHasEntries) ? ' ${s.vandaagDeels}' : '';
+    final deels = totals.todayHasEntries ? ' ${s.vandaagDeels}' : '';
     buf.writeln(
-        '| **${s.daysWithData}** | ${gebruikAfgerond ? s.dagenVanAfgeronde(dagenActief, dagenTotaal) : s.dagenVanKalender(dagenActief, dagenTotaal)} | ${s.completePct(compleet)}$deels |');
+        '| **${s.daysWithData}** | ${s.dagenVanAfgeronde(dagenActief, dagenTotaal)} | ${s.completePct(compleet)}$deels |');
     if (totals.moodCount > 0) {
       buf.writeln(
           '| **${s.avgMoodLong}** | ${RapportStrings.fmtMood(totals.totalMood / totals.moodCount)} (n=${totals.moodCount}) | '
@@ -1241,21 +1149,16 @@ class RapportGenerator {
           '| **${s.avgPScore}** | ${RapportStrings.fmt1(avgP)} / 5.0 (SRT: ${(avgP / 5 * 100).round()}%, n=${totals.pScoreDays}) | '
           '${RapportStrings.fmt1(totals.pMin!)} – ${RapportStrings.fmt1(totals.pMax!)} |');
     }
-    final medRange = !totals.periodIncludesToday
-        ? ''
-        : (totals.medicationCutoffIsToday
-            ? s.medRangeToday
-            : s.medRangeYesterday);
+    final gepland = totals.upcomingToday > 0
+        ? ' · ${totals.upcomingToday} ${s.geplandVanavond}'
+        : '';
     if (totals.intakeCount > 0) {
       final pct = (totals.takenCount * 100 / totals.intakeCount).round();
       buf.writeln(
-          '| **${s.fixedMedicationLabel}** | ${totals.takenCount} / ${totals.intakeCount} ${s.medDoseCount(totals.intakeCount)} ($pct%) | '
-          '$medRange |');
+          '| **${s.fixedMedicationLabel}** | ${totals.takenCount} / ${totals.intakeCount} ${s.verstrekenDoses} ($pct%)$gepland | – |');
     } else if (totals.hasScheduledDoses) {
-      // Nog geen enkele dosis aan de beurt (bijv. rapport vóór de eerste
-      // innametijd): toon 0/0 zonder percentage (geen deling door nul).
       buf.writeln(
-          '| **${s.fixedMedicationLabel}** | 0 / 0 ${s.medDoseCount(0)} | $medRange |');
+          '| **${s.fixedMedicationLabel}** | 0 / 0 ${s.verstrekenDoses}$gepland | – |');
     }
 
     buf.writeln();
@@ -1313,6 +1216,7 @@ class RapportGenerator {
     RapportStrings s,
     _PeriodData period,
     DateTime now,
+    ReportWindow window,
   ) async {
     if (period.medicationConfigs.isEmpty) return;
 
@@ -1418,17 +1322,11 @@ class RapportGenerator {
       }
 
       // --- Vast schema: telling per dosis, alleen verstreken/ingenomen ----
-      final takenByDate = <DateTime, String>{};
       final missed = <DateTime>[];
       var expectedDoses = 0, takenDoses = 0;
       for (final d in period.allDays) {
         final row = byDate[_dateStr(d)];
         final takenToday = row != null && _isTaken(row);
-        if (takenToday) {
-          final raw = row['dosering']?.toString().trim() ?? '';
-          takenByDate[d] =
-              RapportStrings.fmtDose(raw.isNotEmpty ? raw : (dosis.isNotEmpty ? dosis : '?'));
-        }
         for (final t in period.doseTimesOn(group, d)) {
           if (takenToday) {
             expectedDoses++;
@@ -1469,70 +1367,29 @@ class RapportGenerator {
       regels.add(
           '- **$name** — $takenDoses/$expectedDoses ${s.medDoseCount(expectedDoses)} ($pct%)$soortSuffix$stopSuffix');
 
-      // Aaneengesloten dagen met dezelfde ingenomen dosering: één blok.
-      final blokken = <_DoseBlock>[];
-      for (final d in takenByDate.keys.toList()..sort()) {
-        final dose = takenByDate[d];
-        if (dose == null) continue; // gemiste dagen worden hieronder vermeld
-        if (blokken.isNotEmpty) {
-          final vorige = blokken.last;
-          if (d.difference(vorige.end).inDays == 1 && vorige.dose == dose) {
-            vorige.end = d;
-            vorige.days++;
-            continue;
-          }
-        }
-        blokken.add(_DoseBlock(d, d, 1, dose));
+      // Zelfde runs als het weekoverzicht: één bron voor doseerperiodes.
+      final perDag = <String, String>{};
+      for (final entry in byDate.entries) {
+        if (!_isTaken(entry.value)) continue;
+        final raw = entry.value['dosering']?.toString().trim() ?? '';
+        perDag[entry.key] = RapportStrings.fmtDose(
+            raw.isNotEmpty ? raw : (dosis.isNotEmpty ? dosis : '?'));
       }
-
-      // Alternerende reeksen (min. 4 dagen, strikt twee doses om-en-om)
-      // samenvatten tot één regel.
-      final weergave = <_DoseBlock>[];
-      var i = 0;
-      while (i < blokken.length) {
-        final b = blokken[i];
-        if (b.days != 1) {
-          weergave.add(b);
-          i++;
-          continue;
-        }
-        final reeks = <_DoseBlock>[b];
-        var j = i + 1;
-        while (j < blokken.length) {
-          final vorige = reeks.last;
-          final volgende = blokken[j];
-          if (volgende.days != 1) break;
-          if (volgende.start.difference(vorige.end).inDays != 1) break;
-          if (volgende.dose == vorige.dose) break;
-          if (reeks.length >= 2 && volgende.dose != reeks[reeks.length - 2].dose) {
-            break;
-          }
-          reeks.add(volgende);
-          j++;
-        }
-        final uniekeDoses = reeks.map((x) => x.dose).toSet();
-        if (reeks.length >= 4 && uniekeDoses.length == 2) {
-          final twee = reeks.take(2).map((x) => x.dose).join(' / ');
-          weergave.add(
-              _DoseBlock(reeks.first.start, reeks.last.end, reeks.length, twee));
-          i = j;
-        } else {
-          weergave.add(b);
-          i++;
-        }
-      }
+      final runs = buildDoseRuns(
+        buildDailyDoseRecords(doseByDate: perDag, window: window),
+      );
 
       // Nieuwste eerst, zodat de huidige dosering bovenaan staat.
-      for (final b in weergave.reversed) {
-        final isAfwisselend = b.dose.contains(' / ');
-        final range = b.days == 1
-            ? _shortDate(b.start)
-            : '${_shortDate(b.start)} ${s.dateRangeJoiner} ${_shortDate(b.end)}';
+      for (final run in runs.reversed) {
+        final range = run.totalDays == 1
+            ? _shortDate(run.startDate)
+            : '${_shortDate(run.startDate)} ${s.dateRangeJoiner} ${_shortDate(run.endDate)}';
         final unit = eenheid.isNotEmpty ? ' $eenheid' : '';
-        final label = isAfwisselend
-            ? '${b.dose}$unit ${s.alternatingWord}'
-            : '${b.dose}$unit';
-        regels.add('  - $range: $label (${b.days}/${b.days} ${s.takenWord})');
+        final label = run.isAlternating
+            ? '${run.regimenLabel}$unit ${s.alternatingWord}'
+            : '${run.regimenLabel}$unit';
+        regels.add(
+            '  - $range: $label (${run.takenDays}/${run.totalDays} ${s.takenWord})');
       }
       if (missed.isNotEmpty) {
         final aflopend = (missed.toList()..sort()).reversed;

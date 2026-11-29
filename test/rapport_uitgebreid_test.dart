@@ -151,8 +151,8 @@ void main() {
     expect(md, contains('| **Gem. stemming** | 0.0 (n=6) | -2.0 t/m +2.0 |'));
     expect(md, contains('| **Gem. slaapduur** | 7u 45m (n=6) | 5u 00m – 10u 00m |'));
     expect(md, contains('| **Gem. P-Score** | 3.3 / 5.0 (SRT: 67%, n=6) | 2.0 – 4.0 |'));
-    expect(md, contains('6 / 6 doses (100%)'));
-    expect(md, contains('T/m gisteravond'));
+    expect(md, contains('6 / 6 verstreken doses (100%)'));
+    
   });
 
   test('weekoverzicht toont bereik en context met wijzigingen', () {
@@ -170,7 +170,7 @@ void main() {
 
   test('legenda staat boven de samenvatting en n is toegelicht', () {
     expect(md.indexOf('_Legenda:'), lessThan(md.indexOf('## 📈 Samenvatting')));
-    expect(md, contains('(6 afgeronde dagen)'));
+    expect(md, contains('(6 afgeronde dagen + lopende dag (7 kalenderdagen))'));
     expect(md, contains('_n=6 dagen waarop zowel slaapduur als stemming zijn gelogd._'));
     expect(md, contains('_n=6 dagen waarop zowel P-Score als stemming zijn gelogd._'));
     expect(md, contains('_n=6 dagen waarop zowel medicatietrouw als stemming zijn gelogd._'));

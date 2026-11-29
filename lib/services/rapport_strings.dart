@@ -201,6 +201,17 @@ class RapportStrings {
   String completePct(int pct) => nl ? '$pct% compleet' : '$pct% complete';
   String afgerondeDagen(int n) =>
       nl ? '$n afgeronde dagen' : '$n completed days';
+  String afgerondeDagenMetLopende(int afgerond, int totaal) {
+    final dag = totaal == 1 ? 'kalenderdag' : 'kalenderdagen';
+    final day = totaal == 1 ? 'calendar day' : 'calendar days';
+    return nl
+        ? '$afgerond afgeronde dagen + lopende dag ($totaal $dag)'
+        : '$afgerond completed days + ongoing day ($totaal $day)';
+  }
+  String get verstrekenDoses =>
+      nl ? 'verstreken doses' : 'elapsed doses';
+  String get geplandVanavond =>
+      nl ? 'gepland vanavond' : 'scheduled tonight';
   String dagenVanAfgeronde(int actief, int totaal) => nl
       ? '$actief / $totaal afgeronde dagen'
       : '$actief / $totaal completed days';

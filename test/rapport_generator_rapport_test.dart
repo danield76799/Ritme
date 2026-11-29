@@ -272,7 +272,7 @@ void main() {
         expect(report, contains('| 14/14 |'));
         // Samenvatting: 26/26 ingenomen.
         expect(
-          RegExp(r'\*\*Vaste medicatie\*\* \| 26 / 26 doses \(100%\) \| T/m gisteravond')
+          RegExp(r'\*\*Vaste medicatie\*\* \| 26 / 26 verstreken doses \(100%\)( · \d+ gepland vanavond)?')
               .hasMatch(report),
           isTrue,
         );
@@ -309,7 +309,7 @@ void main() {
     test('een vast middel zonder inname blijft zichtbaar (0/14)', () async {
       final rapport =
           await _rapport(_toekomstigeTijd(), metExtraVastMiddel: true);
-      expect(rapport, contains('- **Sertraline** — 0/13 doses (0%)'));
+      expect(rapport, contains('- **Sertraline** — 0/14 doses (0%)'));
     });
 
     test('medicatienamen zijn opgeschoond', () {
@@ -343,15 +343,14 @@ void main() {
       );
     });
 
-    test('is de dag afgelopen, dan telt hij wél mee', () async {
+    test('een afgeronde dag met gemiste doses telt mee', () async {
       final rapport = await _rapport(_verledenTijd(),
-          lurasidonTijd: '00:00', todayTakenIds: const {1});
+          lurasidonTijd: '00:00', gemisteDagOffset: 3);
       final sectie = rapport.split('### Medicatie-trouw vs Stemming')[1];
       expect(
         sectie,
         contains('Bij lage trouw (<70%): gemiddelde stemming'),
-        reason: 'vandaag is deels ingenomen en de avonddosis is verstreken, '
-            'dus de dag telt mee en is een lage-trouwdag',
+        reason: 'de gemiste dag ligt vóór vandaag en is dus afgerond',
       );
     });
 

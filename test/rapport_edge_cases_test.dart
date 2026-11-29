@@ -275,7 +275,7 @@ void main() {
         now: DateTime(2026, 10, 28, 9),
         logs: logs,
       );
-      expect(md, contains('4 / 4 kalenderdagen'));
+      expect(md, contains('4 / 4 afgeronde dagen'));
     });
   });
 }

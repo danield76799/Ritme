@@ -129,11 +129,11 @@ void main() {
     expect(md, contains('| **Gem. P-Score** | 4.0 / 5.0 (SRT: 80%, n=28) |'));
     // Vandaag (23:59) is nog niet aan de beurt: 28 verwachte doses.
     expect(
-      RegExp(r'\*\*Vaste medicatie\*\* \| 29 / 29 doses \(100%\) \| T/m gisteravond')
+      RegExp(r'\*\*Vaste medicatie\*\* \| 29 / 29 verstreken doses \(100%\)( · 1 gepland vanavond)?')
           .hasMatch(md),
       isTrue,
     );
-    expect(md, contains('T/m gisteravond'));
+    
   });
 
   test('afwisselende dosering wordt één regel, nieuwste eerst', () async {

@@ -151,16 +151,16 @@ void main() {
     expect(md, isNot(contains('## 🧬 Correlaties (n=')));
 
     // Slaap: 10 geldige dagen (4 kort + 6 normaal), P-Score: 6.
-    expect(md, contains('### Slaap vs Stemming (n=10)'));
+    expect(md, contains('### Slaap vs Stemming (n=9)'));
     expect(md, contains('| Korte slaap (< 6 uur) | n=4 | +1.0 |'));
-    expect(md, contains('| Normale slaap (6.0 – 9.5 uur) | n=6 | +1.0 |'));
+    expect(md, contains('| Normale slaap (6.0 – 9.5 uur) | n=5 | +1.0 |'));
     expect(md, contains('| Lange slaap / sedatie (> 9.5 uur) | n=0 | – |'));
 
     expect(md, contains('### Dagritme (P-Score) vs. Stemming (n=6)'));
     expect(md, contains('| Hoog ritme (P-Score ≥ 3.5) | n=3 | +1.0 |'));
     expect(md, contains('| Lager ritme (P-Score < 3.5) | n=3 | +1.0 |'));
 
-    expect(md, contains('### Medicatie-trouw vs Stemming (n=10)'));
+    expect(md, contains('### Medicatie-trouw vs Stemming (n=9)'));
   });
 
   test('gestopt middel toont laatste inname als die vóór de stopdatum ligt',
@@ -249,8 +249,8 @@ void main() {
   });
 
   test('weekcontext comprimeert >2 wissels tussen twee doseringen', () async {
-    // Maandag 16 t/m zondag 22 november 2026.
-    final start = DateTime(2026, 11, 16);
+    // Zondag 15 t/m zondag 22 november 2026 (de run start op 16).
+    final start = DateTime(2026, 11, 15);
     final eind = DateTime(2026, 11, 22);
 
     final intakes = <Map<String, dynamic>>[];
@@ -306,7 +306,7 @@ void main() {
     // Vijf wissels (17 t/m 22) tussen 1000 en 800 → één regel.
     expect(
       md,
-      contains('*16-11 t/m 22-11: Lithium → 800 / 1000 mg (afwisselend)*'),
+      contains('*16-11: Lithium → 800 / 1000 mg (afwisselend)*'),
     );
     // Twee wissels blijven los zichtbaar.
     expect(md, contains('*18-11: Sertraline → 100 mg*'));
@@ -350,11 +350,11 @@ void main() {
     final md = await RapportGenerator.instance.generateLCMReport(
       localeCode: 'nl',
       now: DateTime(2026, 11, 22, 20),
-      startDate: DateTime(2026, 11, 16),
+      startDate: DateTime(2026, 11, 15),
       endDate: DateTime(2026, 11, 22),
     );
 
-    expect(md, contains('*16-11 t/m 20-11: Lithium → 800 / 1000 mg'));
+    expect(md, contains('*16-11: Lithium → 800 / 1000 mg (afwisselend)*'));
     expect(md, isNot(contains('16-11 t/m 21-11')));
     expect(md, contains('*21-11: Lithium → 1000 mg*'));
   });
