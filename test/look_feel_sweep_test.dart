@@ -117,6 +117,7 @@ void main() {
         ..._dartBestanden('lib/widgets'),
       ]) {
         if (pad.endsWith('weekly_mood_chart.dart')) continue; // grafiekassen
+        if (pad.endsWith('weekly_sleep_chart.dart')) continue; // grafiekassen
         for (final regel in File(pad).readAsLinesSync()) {
           if (regel.contains('pw.TextStyle')) continue; // PDF
           for (final m in RegExp(r'fontSize: (10|11|15|17|22)\b')

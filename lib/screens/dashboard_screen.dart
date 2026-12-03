@@ -13,6 +13,7 @@ import '../services/bipolar_alert_service.dart';
 import '../utils/datum_sleutel.dart';
 import '../utils/logger.dart';
 import '../widgets/weekly_mood_chart.dart';
+import '../widgets/weekly_sleep_chart.dart';
 import '../widgets/metric_card_shell.dart';
 import '../widgets/tile_accent.dart';
 import '../widgets/week_strip.dart';
@@ -743,6 +744,30 @@ class _DashboardScreenState extends State<DashboardScreen>
                         decoration: AppTheme.cardDecoration(context),
                         clipBehavior: Clip.antiAlias,
                         child: WeeklyMoodChart(logs: _weeklyLogs),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _StaggeredCard(
+                  animation: _cardAnimations[10],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            AppLocalizations.of(context).slaapTrend,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        height: 200,
+                        decoration: AppTheme.cardDecoration(context),
+                        clipBehavior: Clip.antiAlias,
+                        child: WeeklySleepChart(slaapPerDag: _sleepPerDay),
                       ),
                     ],
                   ),
