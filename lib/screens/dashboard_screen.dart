@@ -30,7 +30,9 @@ import 'crisisplan_screen.dart';
 import 'rapport_screen.dart';
 import 'sleep_detail_screen.dart';
 import 'rhythm_detail_screen.dart';
+import 'statistics_screen.dart' show StatistiekenScherm;
 import '../generated/l10n/app_localizations.dart';
+import '../utils/stemming_waarden.dart';
 
 enum AlertSeverity { high, medium }
 
@@ -51,6 +53,7 @@ const _lucideIcons = <String, IconData>{
   'bookOpen': Icons.menu_book,
   'bedDouble': Icons.bed,
   'activity': Icons.directions_run,
+  'smile': Icons.mood_rounded,
 };
 
 IconData lucideIcon(String name) => _lucideIcons[name] ?? Icons.help_outline;
@@ -698,9 +701,31 @@ class _DashboardScreenState extends State<DashboardScreen>
                     sparkline: _srtSparkline(),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 10),
                 _StaggeredCard(
                   animation: _cardAnimations[8],
+                  child: _buildMetricCard(
+                    context,
+                    icon: lucideIcon('smile'),
+                    title: AppLocalizations.of(context).stemmingTrend,
+                    value: _stemmingGemiddelde == null
+                        ? null
+                        : RapportStrings.fmtMood(_stemmingGemiddelde!),
+                    subtitle: _stemmingGemiddelde == null
+                        ? null
+                        : AppLocalizations.of(context).gemiddeldeStemmingLabel,
+                    emptyValue: AppLocalizations.of(context).nogGeenStemmingData,
+                    emptyHint: AppLocalizations.of(context).voegMinimaal2LogsToe,
+                    color: AppTheme.accentOn(Theme.of(context).brightness),
+                    route: '/statistics',
+                    isEmpty: _stemmingGemiddelde == null,
+                    sparkline: stemmingSparklineWaarden(_weeklyLogs),
+                    sparklineNulLijn: true,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _StaggeredCard(
+                  animation: _cardAnimations[9],
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1209,7 +1234,16 @@ class _DashboardScreenState extends State<DashboardScreen>
     return [for (final d in gesorteerd.skip(gesorteerd.length > 14 ? gesorteerd.length - 14 : 0)) perDag[d]!.reduce((x, y) => x + y) / perDag[d]!.length];
   }
 
-  Widget _buildMetricCard(BuildContext context, {required IconData icon, required String title, required String? value, String? emptyValue, String? subtitle, String? secondSubtitle, String? emptyHint, required Color color, required String route, bool isEmpty = false, Widget? footer, List<double>? sparkline, Color? sparklineKleur}) {
+  /// Gemiddelde stemming over het sparkline-venster (SRM -5..+5), of null als
+  /// er nog geen logs zijn. Dezelfde dagselectie als [stemmingSparklineWaarden],
+  /// zodat de kaartwaarde en de lijn eronder altijd kloppen.
+  double? get _stemmingGemiddelde {
+    final waarden = stemmingSparklineWaarden(_weeklyLogs);
+    if (waarden.isEmpty) return null;
+    return waarden.reduce((a, b) => a + b) / waarden.length;
+  }
+
+  Widget _buildMetricCard(BuildContext context, {required IconData icon, required String title, required String? value, String? emptyValue, String? subtitle, String? secondSubtitle, String? emptyHint, required Color color, required String route, bool isEmpty = false, Widget? footer, List<double>? sparkline, Color? sparklineKleur, bool sparklineNulLijn = false}) {
     final theme = Theme.of(context);
     return OpenContainer<bool>(
       transitionType: ContainerTransitionType.fadeThrough,
@@ -1252,7 +1286,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             if (secondSubtitle != null) Text(secondSubtitle, style: TextStyle(fontSize: 13, color: AppTheme.secondaryText(context))),
             if (footer != null) ...[const SizedBox(height: 8), footer],
-            if (!isEmpty && sparkline != null && sparkline.length >= 2) ...[const SizedBox(height: 8), Sparkline(waarden: sparkline, kleur: sparklineKleur ?? color)],
+            if (!isEmpty && sparkline != null && sparkline.length >= 2) ...[const SizedBox(height: 8), Sparkline(waarden: sparkline, kleur: sparklineKleur ?? color, toonNulLijn: sparklineNulLijn)],
           ],
         ),
       ),
@@ -1279,6 +1313,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case '/rapport': return RapportScreen();
       case '/sleep-detail': return SleepDetailScreen();
       case '/rhythm-detail': return RhythmDetailScreen();
+      case '/statistics': return StatistiekenScherm();
       default: return SizedBox.shrink();
     }
   }

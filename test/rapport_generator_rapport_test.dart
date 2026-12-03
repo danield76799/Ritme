@@ -14,6 +14,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritme/service_locator.dart';
 import 'package:ritme/services/rapport_generator.dart';
+import 'package:ritme/services/rapport_strings.dart';
 
 String _dateStr(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -237,10 +238,13 @@ void main() {
     test('de header toont exact de 14 dagen van de periode', () {
       final today = DateTime.now();
       final start = DateTime(today.year, today.month, today.day - 13);
+      // Gebruik dezelfde datumnotatie als het rapport (fmtDatum, met
+      // nullen); losse dag-/maandinterpolatie gaf op dagen 1-9 een
+      // vals-negatieve test.
       expect(
         report,
-        contains('**Periode:** ${start.day}-${start.month}-${start.year} t/m '
-            '${today.day}-${today.month}-${today.year}'),
+        contains('**Periode:** ${RapportStrings.fmtDatum(start)} t/m '
+            '${RapportStrings.fmtDatum(today)}'),
       );
     });
 
