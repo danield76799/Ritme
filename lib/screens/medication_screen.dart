@@ -180,7 +180,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
         await db.insertMedicationSchedule(id, timeStr, '1,2,3,4,5,6,7');
         try {
           await NotificationHelper.instance.scheduleMedicationReminder(
-            id: id,
+            medicationId: id,
             medicationName: name,
             time: timeStr,
             days: [1, 2, 3, 4, 5, 6, 7],
@@ -643,7 +643,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
 
         if (reminderEnabled) {
           await NotificationHelper.instance.scheduleMedicationReminder(
-            id: configId,
+            medicationId: configId,
             medicationName: name,
             time: newTimeStr,
             days: [1, 2, 3, 4, 5, 6, 7],

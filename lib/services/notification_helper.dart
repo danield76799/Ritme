@@ -350,7 +350,7 @@ class NotificationHelper {
             [1, 2, 3, 4, 5, 6, 7];
 
         await scheduleMedicationReminder(
-          id: id,
+          medicationId: medicationId,
           medicationName: name,
           time: reminderTime,
           days: days,
@@ -572,7 +572,12 @@ class NotificationHelper {
 
   /// Schedule medication reminder with optional days-of-week filter
   Future<void> scheduleMedicationReminder({
-    required int id,
+    // Medicatie-config-id (medication_id), GEEN schedule-id: deze id bepaalt
+    // de payload, de notificatie-id en _medHandledToday. Die vergelijken alle
+    // drie met medication_intakes.medication_id. De schedule-box heeft een
+    // eigen sleutelreeks — met de schedule-id matchte _medHandledToday nooit
+    // en pingte de herinnering ook na afvinken (herplanning-pad).
+    required int medicationId,
     required String medicationName,
     required String time,
     List<int> days = const [1, 2, 3, 4, 5, 6, 7],
@@ -616,7 +621,7 @@ class NotificationHelper {
       final details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
       // Use unique ID to avoid collisions — add 100_000 offset
-      final notificationId = (id % 90000) + 10000;
+      final notificationId = (medicationId % 90000) + 10000;
 
       // Cancel any prior version of this notification first
       await _notifications.cancel(notificationId);
@@ -628,7 +633,7 @@ class NotificationHelper {
 
       // Heeft de gebruiker dit medicijn vandaag al ingenomen of afgevinkt?
       // Dan geen herinnering meer vandaag.
-      final medHandled = await _medHandledToday(id);
+      final medHandled = await _medHandledToday(medicationId);
 
       if (days.length == 7) {
         // Every day — use daily repeating schedule
@@ -648,7 +653,7 @@ class NotificationHelper {
               : AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
-          payload: 'medication:$id',
+          payload: 'medication:$medicationId',
           matchDateTimeComponents: DateTimeComponents.time,
         );
         AppLogger.info('Medication reminder scheduled (daily): $medicationName at $scheduledDate (id=$notificationId, exact=$canScheduleExact)');
@@ -681,7 +686,7 @@ class NotificationHelper {
                 : AndroidScheduleMode.inexactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
-            payload: 'medication:$id',
+            payload: 'medication:$medicationId',
             matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
           );
           AppLogger.info('Medication reminder scheduled (day $dayOfWeek): $medicationName at $scheduledDate (id=$dayNotificationId, exact=$canScheduleExact)');
