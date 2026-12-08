@@ -10,7 +10,7 @@ import java.io.FileInputStream
 
 android {
     namespace = "com.ritme.ritme.v2"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
