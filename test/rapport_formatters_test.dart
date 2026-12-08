@@ -187,7 +187,7 @@ void main() {
 
       expect(md, contains('10 / 10 verstreken doses (100%)'));
       // Met een inname vandaag telt de lopende dag als kalenderdag mee.
-      expect(md, contains('| **Dagen met data** | 0 / 9 afgeronde dagen |'));
+      expect(md, contains('| **Dagen actief gelogd** | 0 / 9 afgeronde dagen (stemming 0/9, slaap 0/9)'));
       expect(md, contains('verstreken doses'));
       expect(md, contains('- **Lithium** — 10/10 doses (100%)'));
       expect(md, isNot(contains('t/m gisteravond')));
@@ -221,7 +221,8 @@ void main() {
 
       expect(md, contains('9 / 9 verstreken doses (100%)'));
       expect(md, contains('verstreken doses'));
-      expect(md, contains('(PRN, 2.5 mg)'));
+      // PRN met de dosering expliciet vóór de innamen.
+      expect(md, contains('(PRN) — 2.5 mg — 2× ingenomen op:'));
       expect(md, contains('1000 mg'));
       expect(md, isNot(contains('1000.0 mg')));
     });

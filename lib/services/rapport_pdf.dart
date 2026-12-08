@@ -133,7 +133,8 @@ List<pw.Widget> markdownNaarPdf(String markdown) {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                RapportStrings().correlationAnalysisTitle,
+                // Emoji renderen niet in de PDF-font: netjes strippen.
+                sanitizeVoorPdf(RapportStrings().correlationAnalysisTitle),
                 style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900),
               ),
               pw.SizedBox(height: 8),
@@ -229,7 +230,8 @@ List<pw.Widget> markdownNaarPdf(String markdown) {
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
           pw.Text(
-            '🧬 Correlatie Analyse',
+            // Emoji renderen niet in de PDF-font: netjes strippen.
+            sanitizeVoorPdf(RapportStrings().correlationAnalysisTitle),
             style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900),
           ),
           pw.SizedBox(height: 8),

@@ -139,7 +139,8 @@ void main() {
     final md = await RapportGenerator.instance
         .generateLCMReport(days: 14, localeCode: 'nl');
 
-    expect(md, contains('| **Gem. P-Score** | 4.0 / 5.0 (SRT: 80%, n=10) |'));
+    expect(md,
+        contains('| **Gem. P-Score** | 4.0 / 5.0 (SRT: 80% van max · doel (≥ 3.5) gehaald op 10/10 dagen) | 4.0 (n=7) |'));
   });
 
   test('dagboek toont een blockquote-samenvatting, geen tabel', () async {

@@ -125,8 +125,10 @@ void main() {
     final md = await RapportGenerator.instance
         .generateLCMReport(days: 30, localeCode: 'nl');
 
-    expect(md, contains('| **Dagen met data** | 28 / 29 afgeronde dagen | 97% compleet |'));
-    expect(md, contains('| **Gem. P-Score** | 4.0 / 5.0 (SRT: 80%, n=28) |'));
+    // Eerlijke compleetheid: stemming en slaap hebben 28/29 dagen, dus geen
+    // '100% compleet' maar de uitsplitsing.
+    expect(md, contains('| **Dagen actief gelogd** | 28 / 29 afgeronde dagen (stemming 28/29, slaap 28/29)'));
+    expect(md, contains('| **Gem. P-Score** | 4.0 / 5.0 (SRT: 80% van max · doel (≥ 3.5) gehaald op 28/28 dagen) | 4.0 (n=7) |'));
     // Vandaag (23:59) is nog niet aan de beurt: 28 verwachte doses.
     expect(
       RegExp(r'\*\*Vaste medicatie\*\* \| 29 / 29 verstreken doses \(100%\)( · 1 gepland vanavond)?')

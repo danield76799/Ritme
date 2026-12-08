@@ -152,7 +152,9 @@ void main() {
     );
 
     expect(md, contains('29 afgeronde dagen + lopende dag (30 kalenderdagen)'));
-    expect(md, contains('| **Dagen met data** | 29 / 29 afgeronde dagen | 100% compleet |'));
+    // Eerlijke compleetheid: alleen stemming is gelogd (geen slaap), dus
+    // géén '100% compleet' maar de uitsplitsing.
+    expect(md, contains('| **Dagen actief gelogd** | 29 / 29 afgeronde dagen (stemming 29/29, slaap 0/29)'));
     expect(
       md,
       contains('| **Vaste medicatie** | 58 / 58 verstreken doses (100%) · 2 gepland vanavond |'),

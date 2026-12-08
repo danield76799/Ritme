@@ -304,10 +304,8 @@ class _DashboardScreenState extends State<DashboardScreen>
 
       final moodVandaag = moodVan(todayLog);
       final moodNu = gemiddelde(1, 7, moodVan);
-      final moodVorige = gemiddelde(8, 14, moodVan);
       final slaapVandaag = slaapVan(todayLog);
       final slaapNu = gemiddelde(1, 7, slaapVan);
-      final slaapVorige = gemiddelde(8, 14, slaapVan);
 
       final vandaagWeekdag = now.weekday;
       final verwachteMeds = <int>{};
@@ -421,9 +419,9 @@ class _DashboardScreenState extends State<DashboardScreen>
           _dailyLogs = dailyLogs;
           _srmActivitiesList = weeklyActivities;
           _moodVandaag = moodVandaag;
-          _moodDelta = (moodNu != null && moodVorige != null) ? moodNu - moodVorige : null;
+          _moodDelta = (moodVandaag != null && moodNu != null) ? moodVandaag - moodNu : null;
           _slaapVandaag = slaapVandaag;
-          _slaapDelta = (slaapNu != null && slaapVorige != null) ? slaapNu - slaapVorige : null;
+          _slaapDelta = (slaapVandaag != null && slaapNu != null) ? slaapVandaag - slaapNu : null;
           _medTaken = genomenMeds.length;
           _medExpected = verwachteMeds.length;
           _weeklyLogs = dailyLogs;
@@ -626,7 +624,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                         : RapportStrings.fmt1(_moodVandaag!),
                     delta: _moodDelta == null
                         ? null
-                        : '${_moodDelta! >= 0 ? '↑' : '↓'} ${RapportStrings.fmt1(_moodDelta!.abs())}',
+                        : _moodDelta!.abs() < 0.05
+                            ? '0.0'
+                            : '${_moodDelta! > 0 ? '↑' : '↓'} ${RapportStrings.fmt1(_moodDelta!.abs())}',
                     onTap: () => Navigator.pushNamed(context, '/statistics'),
                   ),
                   VandaagItem(
@@ -637,7 +637,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                         : _formatHours(_slaapVandaag!),
                     delta: _slaapDelta == null
                         ? null
-                        : '${_slaapDelta! >= 0 ? '↑' : '↓'} ${RapportStrings.fmt1(_slaapDelta!.abs())}',
+                        : _slaapDelta!.abs() < 0.05
+                            ? '0.0'
+                            : '${_slaapDelta! > 0 ? '↑' : '↓'} ${RapportStrings.fmt1(_slaapDelta!.abs())}',
                     onTap: () => Navigator.pushNamed(context, '/sleep-detail'),
                   ),
                   VandaagItem(

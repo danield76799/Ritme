@@ -230,8 +230,11 @@ class RapportStrings {
   String get prnTag => nl ? 'PRN' : 'PRN';
   String get taperTag => nl ? 'afbouw' : 'taper';
   String correlationSleepNote(int n) => nl
-      ? '_n=$n dagen waarop zowel slaapduur als stemming zijn gelogd._'
-      : '_n=$n days with both sleep duration and mood recorded._';
+      ? '_n=$n dagen waarop zowel slaapduur als stemming zijn gelogd · '
+          'slaapduur = de voorafgaande nacht (de nacht vóór de dag van de '
+          'stemming)._'
+      : '_n=$n days with both sleep duration and mood recorded · sleep '
+          'duration = the preceding night (the night before the mood day)._';
   String correlationRhythmNote(int n) => nl
       ? '_n=$n dagen waarop zowel P-Score als stemming zijn gelogd._'
       : '_n=$n days with both P-Score and mood recorded._';
@@ -271,6 +274,66 @@ class RapportStrings {
   String stoppedEvent(String naam) => nl ? '$naam gestopt' : '$naam stopped';
   String get fixedMedicationLabel =>
       nl ? 'Vaste medicatie' : 'Fixed medication';
+
+  // --- Samenvatting: laatste 7 dagen, eerlijke compleetheid, SRT-label ---
+  String get summaryPeriodValue =>
+      nl ? 'Waarde (periode)' : 'Value (period)';
+  String get summaryLast7 => nl ? 'Laatste 7 dagen' : 'Last 7 days';
+  String get daysActiveLabel =>
+      nl ? 'Dagen actief gelogd' : 'Days actively logged';
+  String dagenUitsplitsing(int totaal, int stemmingN, int slaapN) => nl
+      ? '(stemming $stemmingN/$totaal, slaap $slaapN/$totaal)'
+      : '(mood $stemmingN/$totaal, sleep $slaapN/$totaal)';
+  String srtVanMax(int pct) => nl ? 'SRT: $pct% van max' : 'SRT: $pct% of max';
+  String srtDoel(int gehaald, int totaal) => nl
+      ? 'doel (≥ 3.5) gehaald op $gehaald/$totaal dagen'
+      : 'goal (≥ 3.5) met on $gehaald/$totaal days';
+
+  // --- Weekoverzicht: onvolledige weken expliciet labelen ---
+  /// '(lopend, 6d)' voor de lopende week, '(2d)' voor restdagen.
+  String weekLabelSuffix({required bool lopend, required int dagen}) {
+    if (lopend) return nl ? ' (lopend, ${dagen}d)' : ' (ongoing, ${dagen}d)';
+    return ' (${dagen}d)';
+  }
+
+  // --- Dagboek-kopregel met dagcijfers ---
+  /// '- DD-MM-YYYY — dagboek: 2/5 ⚠ · stemming: -2.0 · slaap: 7u 00m ·
+  /// P-Score: 2.8'. Ontbrekende metrieken vallen netjes weg.
+  String dagboekEntryRegel(
+    String date, {
+    double? score,
+    double? stemming,
+    double? slaapUren,
+    double? pScore,
+  }) {
+    final delen = <String>[];
+    if (score != null) {
+      final alert = score <= 2 ? ' ⚠' : '';
+      delen.add('${nl ? 'dagboek' : 'journal'}: '
+          '${score.toStringAsFixed(0)}/5$alert');
+    }
+    if (stemming != null) {
+      delen.add('${nl ? 'stemming' : 'mood'}: ${fmtMood(stemming)}');
+    }
+    if (slaapUren != null) {
+      delen.add('${nl ? 'slaap' : 'sleep'}: ${formatHours(slaapUren)}');
+    }
+    if (pScore != null) delen.add('P-Score: ${fmt1(pScore)}');
+    if (delen.isEmpty) return date;
+    return '$date — ${delen.join(' · ')}';
+  }
+
+  // --- Stemmingscheck: ankers volgens de app-definitie ---
+  String get sleepNeedAnchor => nl
+      ? '−4 t/m +4 · − = meer slaapbehoefte, + = minder slaapbehoefte'
+      : '−4 to +4 · − = need more sleep, + = need less sleep';
+  String get eventAnchor => nl
+      ? '−4 t/m +4 · −4 = uiterst negatief, +4 = uiterst positief'
+      : '−4 to +4 · −4 = extremely negative, +4 = extremely positive';
+
+  // --- Correlaties: ingeklapte medicatie-trouw ---
+  String get correlationAdherenceNoData =>
+      nl ? 'geen data in deze periode' : 'no data in this period';
 
   String get footer => nl
       ? '*Rapport gegenereerd door Ritme — SRT Tracker*'

@@ -261,7 +261,7 @@ void main() {
     });
 
     test('de samenvatting toont actieve en kalenderdagen binnen de periode', () {
-      expect(report, contains('| **Dagen met data** | 13 / 13 afgeronde dagen | 100% compleet · vandaag al deels ingevuld |'));
+      expect(report, contains('| **Dagen actief gelogd** | 13 / 13 afgeronde dagen (stemming 13/13, slaap 13/13) · vandaag al deels ingevuld | – | 100% compleet |'));
     });
 
     group('medicatie-noemer', () {
@@ -338,7 +338,7 @@ void main() {
     });
 
     test('de correlatie sluit de nog open dag uit', () async {
-      final sectie = report.split('### Medicatie-trouw vs Stemming')[1];
+      final sectie = report.split('## 🧬 Correlaties')[1];
       expect(sectie, contains('Bij hoge trouw'));
       expect(
         sectie,
@@ -350,7 +350,7 @@ void main() {
     test('een afgeronde dag met gemiste doses telt mee', () async {
       final rapport = await _rapport(_verledenTijd(),
           lurasidonTijd: '00:00', gemisteDagOffset: 3);
-      final sectie = rapport.split('### Medicatie-trouw vs Stemming')[1];
+      final sectie = rapport.split('## 🧬 Correlaties')[1];
       expect(
         sectie,
         contains('Bij lage trouw (<70%): gemiddelde stemming'),
@@ -362,7 +362,7 @@ void main() {
       // Ook als de avondtijd al verstreken is: het label is 't/m gisteravond'
       // en dan tellen de doses van vandaag niet mee.
       final rapport = await _rapport(_verledenTijd(), lurasidonTijd: '00:00');
-      final sectie = rapport.split('### Medicatie-trouw vs Stemming')[1];
+      final sectie = rapport.split('## 🧬 Correlaties')[1];
       expect(
         sectie,
         contains('geen dagen met lage trouw in deze periode'),

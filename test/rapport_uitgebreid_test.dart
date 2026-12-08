@@ -147,10 +147,10 @@ void main() {
   });
 
   test('samenvatting toont echte min/max-bandbreedtes', () {
-    expect(md, contains('| **Dagen met data** | 6 / 6 afgeronde dagen | 100% compleet |'));
-    expect(md, contains('| **Gem. stemming** | 0.0 (n=6) | -2.0 t/m +2.0 |'));
-    expect(md, contains('| **Gem. slaapduur** | 7u 45m (n=6) | 5u 00m – 10u 00m |'));
-    expect(md, contains('| **Gem. P-Score** | 3.3 / 5.0 (SRT: 67%, n=6) | 2.0 – 4.0 |'));
+    expect(md, contains('| **Dagen actief gelogd** | 6 / 6 afgeronde dagen (stemming 6/6, slaap 6/6) | – | 100% compleet |'));
+    expect(md, contains('| **Gem. stemming** | 0.0 (n=6) | 0.0 (n=6) | -2.0 t/m +2.0 |'));
+    expect(md, contains('| **Gem. slaapduur** | 7u 45m (n=6) | 7u 45m (n=6) | 5u 00m – 10u 00m |'));
+    expect(md, contains('| **Gem. P-Score** | 3.3 / 5.0 (SRT: 67% van max · doel (≥ 3.5) gehaald op 4/6 dagen) | 3.3 (n=6) | 2.0 – 4.0 |'));
     expect(md, contains('6 / 6 verstreken doses (100%)'));
     
   });
@@ -171,15 +171,20 @@ void main() {
   test('legenda staat boven de samenvatting en n is toegelicht', () {
     expect(md.indexOf('_Legenda:'), lessThan(md.indexOf('## 📈 Samenvatting')));
     expect(md, contains('(6 afgeronde dagen + lopende dag (7 kalenderdagen))'));
-    expect(md, contains('_n=6 dagen waarop zowel slaapduur als stemming zijn gelogd._'));
+    expect(md, contains('_n=6 dagen waarop zowel slaapduur als stemming zijn gelogd'));
+    expect(md, contains('slaapduur = de voorafgaande nacht'));
     expect(md, contains('_n=6 dagen waarop zowel P-Score als stemming zijn gelogd._'));
-    expect(md, contains('_n=6 dagen waarop zowel medicatietrouw als stemming zijn gelogd._'));
+    // Medicatie-trouw klapt in (geen lage-trouw-dagen) tot één regel.
+    expect(md, contains('- **Medicatie-trouw vs Stemming**: '));
+    expect(md, isNot(contains('_n=6 dagen waarop zowel medicatietrouw')));
   });
 
   test('correlaties vullen alle slaap- en ritmebuckets', () {
     expect(md, contains('### Slaap vs Stemming (n=6)'));
     expect(md, contains('### Dagritme (P-Score) vs. Stemming (n=6)'));
-    expect(md, contains('### Medicatie-trouw vs Stemming (n=6)'));
+    // Zonder dagen met lage trouw klapt de subsectie in tot één regel.
+    expect(md, isNot(contains('### Medicatie-trouw vs Stemming')));
+    expect(md, contains('- **Medicatie-trouw vs Stemming**: Bij hoge trouw'));
     expect(md, contains('| Korte slaap (< 6 uur) | n=1 | -2.0 |'));
     expect(md, contains('| Normale slaap (6.0 – 9.5 uur) | n=4 | +0.8 |'));
     expect(md, contains('| Lange slaap / sedatie (> 9.5 uur) | n=1 | -1.0 |'));
@@ -189,8 +194,10 @@ void main() {
 
   test('dagboek markeert lage scores met ⚠', () {
     expect(md, contains('## 📓 Dagboek *(nieuwste bovenaan)*'));
-    expect(md, contains('**21-11-2026 — score: 1/5 ⚠**'));
-    expect(md, isNot(contains('**23-11-2026 — score: 4/5 ⚠**')));
+    // Kopregel met de dagcijfers van diezelfde dag.
+    expect(md,
+        contains('**21-11-2026 — dagboek: 1/5 ⚠ · stemming: 0.0 · slaap: 7u 00m · P-Score: 4.0**'));
+    expect(md, isNot(contains('dagboek: 4/5 ⚠')));
   });
 
   test('nergens in het rapport staan sjabloon-placeholders', () {

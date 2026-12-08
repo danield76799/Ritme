@@ -160,7 +160,9 @@ void main() {
     expect(md, contains('| Hoog ritme (P-Score ≥ 3.5) | n=3 | +1.0 |'));
     expect(md, contains('| Lager ritme (P-Score < 3.5) | n=3 | +1.0 |'));
 
-    expect(md, contains('### Medicatie-trouw vs Stemming (n=9)'));
+    // Zonder dagen met lage trouw klapt medicatie-trouw in tot één regel.
+    expect(md, isNot(contains('### Medicatie-trouw vs Stemming')));
+    expect(md, contains('- **Medicatie-trouw vs Stemming**: '));
   });
 
   test('gestopt middel toont laatste inname als die vóór de stopdatum ligt',
@@ -239,7 +241,7 @@ void main() {
     expect(
       md,
       contains('**Tramadol** (PRN, laatste inname: ${_kort(laatsteTramadol)}, '
-          'gestopt: ${_kort(stopTramadol)}) — 2× ingenomen op:'),
+          'gestopt: ${_kort(stopTramadol)}) — 50 mg — 2× ingenomen op:'),
     );
     // Laatste inname == stopdatum: geen dubbele datumaanduiding.
     expect(md, contains('**Codeine** (PRN, gestopt: ${_kort(stopCodeine)})'));
