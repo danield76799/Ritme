@@ -9,6 +9,7 @@ import 'package:hive/hive.dart';
 import 'package:ritme/database/hive_database_helper.dart';
 import 'package:ritme/service_locator.dart';
 import 'package:ritme/services/rapport_generator.dart';
+import 'package:ritme/services/rapport_strings.dart';
 
 String _dateStr(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -104,7 +105,10 @@ void main() {
     // (15-11) valt buiten de dekking en telt dus niet mee.
     expect(md, contains('2/5 doses (40%)'));
     final stopDag = DateTime(today.year, today.month, today.day - 8);
-    expect(md, contains('gestopt op ${stopDag.day}-${stopDag.month}'));
+    // Verwachting via de rapport-formatter (één datumnotatie voor het hele
+    // rapport, gepad naar twee cijfers) — losse ${d.day}-${d.month}-interpolatie
+    // wijkt af van het rapport en faalt dan alleen op dagen 1–9.
+    expect(md, contains('gestopt op ${RapportStrings.fmtDatumKort(stopDag)}'));
     // De gemiste dagen liggen vóór de stopdatum.
     expect(md, contains('Gemist op'));
   });

@@ -1041,7 +1041,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         _StaggeredCard(
           animation: _cardAnimations[2],
-          child: _buildActionCard(context, icon: lucideIcon('pill'), accent: TileAccent.medication, title: AppLocalizations.of(context).medicatie, route: '/medication', isCompleted: _checkinTypes.contains('medicatie')),
+          child: _buildActionCard(context, icon: lucideIcon('pill'), accent: TileAccent.medication, title: AppLocalizations.of(context).medicatie, route: '/medication', isCompleted: _checkinTypes.contains('medicatie'), meta: _medExpected > 0 ? '$_medTaken/$_medExpected' : null, metaIcon: lucideIcon('pill')),
         ),
         _StaggeredCard(
           animation: _cardAnimations[3],
@@ -1058,6 +1058,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: _SecondaryActionButton(
             icon: lucideIcon('fileText'),
             label: AppLocalizations.of(context).rapport,
+            accent: TileAccent.report,
             onTap: () => Navigator.pushNamed(context, '/rapport'),
           ),
         ),
@@ -1066,6 +1067,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           child: _SecondaryActionButton(
             icon: lucideIcon('calendarDays'),
             label: AppLocalizations.of(context).afspraken,
+            accent: TileAccent.appointments,
             onTap: () => Navigator.pushNamed(context, '/appointments'),
           ),
         ),
@@ -1076,10 +1078,24 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _buildCheckinCard(BuildContext context, {required IconData icon, required TileAccent accent, required String title, required String route, DateTime? date, bool isOchtend = false}) {
     final ds = '${date!.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     bool hasLog = isOchtend ? _dailyLogs.where((l) => l['date'] == ds).any(ochtendGedaan) : avondGedaan(_srmActivitiesList, ds);
-    return _buildActionCard(context, icon: icon, accent: accent, title: title, route: route, isCompleted: hasLog);
+    // Tijdregel met echte data: opgestaan (SRM 'Opstaan') resp. bedtijd
+    // (SRM 'Naar bed'). Alleen tonen als die tijd echt bekend is.
+    String? meta;
+    if (hasLog) {
+      final activiteit = isOchtend ? 'Opstaan' : 'Naar bed';
+      for (final a in _srmActivitiesList) {
+        if (a['date']?.toString() != ds) continue;
+        if (a['activity_type']?.toString() != activiteit) continue;
+        final tijd = a['actual_time']?.toString() ?? '';
+        if (tijd.isEmpty) continue;
+        meta = tijd.length > 5 ? tijd.substring(0, 5) : tijd;
+        break;
+      }
+    }
+    return _buildActionCard(context, icon: icon, accent: accent, title: title, route: route, isCompleted: hasLog, meta: meta);
   }
 
-  Widget _buildActionCard(BuildContext context, {required IconData icon, required TileAccent accent, required String title, required String route, bool isCompleted = false}) {
+  Widget _buildActionCard(BuildContext context, {required IconData icon, required TileAccent accent, required String title, required String route, bool isCompleted = false, String? meta, IconData? metaIcon}) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
     final accentKleur = accent.colorFor(brightness);
@@ -1132,7 +1148,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             ],
           ),
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           child: Stack(
             children: [
               // Zacht watermerk rechtsonder voor diepte.
@@ -1141,8 +1157,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                 bottom: -22,
                 child: Icon(
                   icon,
-                  size: 104,
-                  color: accentKleur.withValues(alpha: isDark ? 0.16 : 0.13),
+                  size: 132,
+                  color: accentKleur.withValues(alpha: isDark ? 0.18 : 0.15),
                 ),
               ),
               Column(
@@ -1168,7 +1184,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 4),
                   Text(
                     title,
                     maxLines: 1,
@@ -1181,26 +1197,66 @@ class _DashboardScreenState extends State<DashboardScreen>
                     ),
                   ),
                   const SizedBox(height: 2),
+                  // Status als getinte pil (zoals het vinkje), met de dagcijfers
+                  // (tijd resp. voortgang) ernaast. De secundaire tekst naast de
+                  // pil wrapt over maximaal twee regels.
                   Row(
                     children: [
-                      Icon(
-                        isCompleted ? Icons.check_circle_outline : Icons.circle_outlined,
-                        size: 13,
-                        color: isCompleted ? success : AppTheme.secondaryText(context),
-                      ),
-                      const SizedBox(width: 5),
                       Flexible(
-                        child: Text(
-                          isCompleted ? l10n.tegelGedaan : l10n.tegelNogTeDoen,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isCompleted ? success : AppTheme.secondaryText(context),
-                          ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isCompleted
+                              ? success.withValues(alpha: 0.14)
+                              : AppTheme.mutedText(context).withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isCompleted ? Icons.check_circle_outline : Icons.circle_outlined,
+                              size: 12,
+                              color: isCompleted ? success : AppTheme.secondaryText(context),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                isCompleted ? l10n.tegelGedaan : l10n.tegelNogTeDoen,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: isCompleted ? success : AppTheme.secondaryText(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                         ),
                       ),
+                      if (meta != null) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          metaIcon ?? Icons.schedule,
+                          size: 12,
+                          color: AppTheme.secondaryText(context),
+                        ),
+                        const SizedBox(width: 2),
+                        Flexible(
+                          child: Text(
+                            meta,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.secondaryText(context),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -1547,10 +1603,12 @@ class _StaggeredCard extends StatelessWidget {
 }
 
 class _SecondaryActionButton extends StatelessWidget {
-  final IconData icon; final String label; final VoidCallback onTap;
-  const _SecondaryActionButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon; final String label; final VoidCallback onTap; final TileAccent accent;
+  const _SecondaryActionButton({required this.icon, required this.label, required this.onTap, required this.accent});
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final accentKleur = accent.colorFor(brightness);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1560,16 +1618,16 @@ class _SecondaryActionButton extends StatelessWidget {
           height: 50,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).cardColor.withValues(alpha: 0.6),
+            color: AppTheme.tileSurface(context, accentKleur),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+            border: AppTheme.cardBorder(context),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: AppTheme.accentMint.withValues(alpha: 0.8)),
+              Icon(icon, size: 18, color: accentKleur),
               const SizedBox(width: 8),
-              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14))),
+              Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppTheme.primaryText(context)))),
             ],
           ),
         ),

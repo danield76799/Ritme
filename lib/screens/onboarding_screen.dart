@@ -52,72 +52,124 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: _finish,
-                child: Text(l10n.overslaan),
-              ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemCount: pages.length,
-                itemBuilder: (_, i) {
-                  final p = pages[i];
-                  return Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 96, height: 96,
-                          decoration: BoxDecoration(
-                            color: AppTheme.medicalTeal.withValues(alpha: 0.12),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(p.icon, size: 48, color: AppTheme.medicalTealDeep),
+            // Decoratieve, niet-interactieve gloed-orbs voor diepte. Puur
+            // sfeer: geen tekst, geen interactie, buiten de leesregels.
+            const Positioned(top: -70, right: -60, child: _OnbOrb(size: 220, strong: true)),
+            const Positioned(bottom: 40, left: -90, child: _OnbOrb(size: 260, strong: false)),
+            Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _finish,
+                    child: Text(l10n.overslaan),
+                  ),
+                ),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _controller,
+                    onPageChanged: (i) => setState(() => _index = i),
+                    itemCount: pages.length,
+                    itemBuilder: (_, i) {
+                      final p = pages[i];
+                      return Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Hero-schijf: dagdeel-gradient als gloed achter
+                            // het icoon — dezelfde taal als de dashboard-hero.
+                            SizedBox(
+                              width: 184,
+                              height: 184,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Container(
+                                    width: 184,
+                                    height: 184,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: AppTheme.heroGradient(context),
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 128,
+                                    height: 128,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: theme.colorScheme.surface,
+                                      border: AppTheme.cardBorder(context),
+                                    ),
+                                    child: Icon(p.icon, size: 56, color: AppTheme.accent(context)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 28),
+                            Text(
+                              p.title,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                                color: AppTheme.primaryText(context),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 320),
+                              child: Text(
+                                p.desc,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: AppTheme.secondaryText(context),
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 24),
-                        Text(p.title, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
-                        const SizedBox(height: 12),
-                        Text(p.desc, style: TextStyle(color: AppTheme.secondaryText(context), height: 1.5), textAlign: TextAlign.center),
-                      ],
+                      );
+                    },
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: List.generate(pages.length, (i) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: _index == i ? 24 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _index == i
+                          ? AppTheme.accent(context)
+                          : theme.dividerColor,
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                  );
-                },
-              ),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(pages.length, (i) => Container(
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                width: _index == i ? 20 : 8, height: 8,
-                decoration: BoxDecoration(
-                  color: _index == i ? AppTheme.medicalTealDeep : theme.dividerColor,
-                  borderRadius: BorderRadius.circular(4),
+                  )),
                 ),
-              )),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    if (_index == pages.length - 1) {
-                      _finish();
-                    } else {
-                      _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                    }
-                  },
-                  child: Text(_index == pages.length - 1 ? l10n.aanDeSlag : l10n.volgende),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_index == pages.length - 1) {
+                          _finish();
+                        } else {
+                          _controller.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                        }
+                      },
+                      child: Text(_index == pages.length - 1 ? l10n.aanDeSlag : l10n.volgende),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -129,4 +181,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 class _OnbPage {
   final IconData icon; final String title; final String desc;
   const _OnbPage({required this.icon, required this.title, required this.desc});
+}
+
+/// Decoratieve gloed-cirkel voor het onboarding-scherm. Puur sfeer: geen
+/// interactie, geen tekst. Twee varianten: heldere kern of zachte schijn.
+class _OnbOrb extends StatelessWidget {
+  final double size;
+  final bool strong;
+
+  const _OnbOrb({required this.size, this.strong = true});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: isDark
+              ? [
+                  Colors.white.withValues(alpha: strong ? 0.10 : 0.05),
+                  Colors.white.withValues(alpha: 0.0),
+                ]
+              : [
+                  AppTheme.medicalTeal.withValues(alpha: strong ? 0.14 : 0.07),
+                  AppTheme.medicalTeal.withValues(alpha: 0.0),
+                ],
+        ),
+      ),
+    );
+  }
 }
