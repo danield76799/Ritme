@@ -87,9 +87,11 @@ class VandaagStrip extends StatelessWidget {
                               items[i].value,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                                color: cs.onSurface,
                               ),
                             ),
                           ),

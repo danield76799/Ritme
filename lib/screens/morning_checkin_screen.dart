@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
+import '../widgets/schaal_kiezer.dart';
 import '../service_locator.dart';
 import '../theme/app_theme.dart';
 import '../utils/checkin_colors.dart';
@@ -950,17 +951,20 @@ class _SlaapbehoefteOpties extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      children: _opties(l10n)
-          .map((optie) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: SleepOptionCard(
-                  option: optie,
-                  selected: selected == optie.score,
-                  onTap: () => onChanged(optie.score.toDouble()),
-                ),
-              ))
-          .toList(),
+    return SchaalKiezer(
+      selected: selected,
+      onChanged: onChanged,
+      opties: [
+        for (final o in _opties(l10n))
+          SchaalOptie(
+            value: o.score.toDouble(),
+            label: o.label,
+            beschrijving: o.description,
+            color: MoodAssessmentScorerColors.slaapbehoefteColor(
+              o.score.toDouble(),
+            ),
+          ),
+      ],
     );
   }
 }

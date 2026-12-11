@@ -9,6 +9,10 @@ import '../services/rapport_pdf.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import '../generated/l10n/app_localizations.dart';
+import '../service_locator.dart';
+
+String _iso(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class RapportScreen extends StatefulWidget {
   const RapportScreen({super.key});
@@ -22,6 +26,44 @@ class _RapportScreenState extends State<RapportScreen> {
   bool _isSharing = false;
   String? _reportText;
   int _selectedDays = 30;
+
+  // Voorproefje van de gekozen periode: hoe vol is hij? Zichtbaar vóór het
+  // genereren, zodat het scherm ook zonder rapport iets vertelt.
+  int _previewStemmingDagen = 0;
+  int _previewDagboek = 0;
+  int _previewMedicatie = 0;
+  bool _previewLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreview();
+  }
+
+  Future<void> _loadPreview() async {
+    try {
+      final now = DateTime.now();
+      final end = DateTime(now.year, now.month, now.day);
+      final start = end.subtract(Duration(days: _selectedDays - 1));
+      final mood = await db.getMoodAssessmentRange(_iso(start), _iso(end));
+      final dagen = <String>{};
+      for (final r in mood) {
+        final d = r['date']?.toString() ?? '';
+        if (d.isNotEmpty) dagen.add(d);
+      }
+      final dagboek = await db.getDagboekRange(_iso(start), _iso(end));
+      final medicatie = await db.getMedicationConfigs();
+      if (!mounted) return;
+      setState(() {
+        _previewStemmingDagen = dagen.length;
+        _previewDagboek = dagboek.length;
+        _previewMedicatie = medicatie.length;
+        _previewLoaded = true;
+      });
+    } catch (_) {
+      // Het voorproefje is sier — een fout mag het scherm niet blokkeren.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +114,10 @@ class _RapportScreenState extends State<RapportScreen> {
                   label: Text(label),
                   selected: isSelected,
                   selectedColor: Theme.of(context).colorScheme.primary,
-                  onSelected: (val) => setState(() => _selectedDays = days),
+                  onSelected: (val) {
+                    setState(() => _selectedDays = days);
+                    _loadPreview();
+                  },
                 );
               }).toList(),
             ),
@@ -99,6 +144,49 @@ class _RapportScreenState extends State<RapportScreen> {
               ),
             ),
             const SizedBox(height: 24),
+
+            // Voorproefje van de gekozen periode — vult het scherm ook vóór
+            // het genereren en vertelt meteen hoe vol de periode is.
+            if (_previewLoaded) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: AppTheme.cardBorder(context),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context).rapportPreviewTitel,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primaryText(context),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _previewRij(
+                      AppLocalizations.of(context).rapportPreviewStemmingDagen,
+                      '$_previewStemmingDagen / $_selectedDays',
+                    ),
+                    const SizedBox(height: 8),
+                    _previewRij(
+                      AppLocalizations.of(context).rapportPreviewDagboek,
+                      '$_previewDagboek',
+                    ),
+                    const SizedBox(height: 8),
+                    _previewRij(
+                      AppLocalizations.of(context).rapportPreviewMedicatie,
+                      '$_previewMedicatie',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
 
             // Preview (if generated)
             if (_reportText != null) ...[
@@ -191,6 +279,36 @@ class _RapportScreenState extends State<RapportScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _previewRij(String label, String waarde) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              color: AppTheme.secondaryText(context),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          waarde,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.primaryText(context),
+          ),
+        ),
+      ],
     );
   }
 

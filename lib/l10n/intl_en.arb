@@ -1046,5 +1046,9 @@
   "stopDatumWijzigen": "Change stop date",
   "stopDatumBijgewerkt": "Stop date updated",
   "tovVorigeWeek": "vs. last week",
-  "verschilVorigeWeek": "Differences vs. last week"
+  "verschilVorigeWeek": "Differences vs. last week",
+  "rapportPreviewTitel": "This period at a glance",
+  "rapportPreviewStemmingDagen": "Days with a mood log",
+  "rapportPreviewDagboek": "Journal entries",
+  "rapportPreviewMedicatie": "Medication in use"
 }

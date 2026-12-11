@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/bipolar_tag_l10n.dart';
 import '../generated/l10n/app_localizations.dart';
+import '../widgets/schaal_kiezer.dart';
 import '../service_locator.dart';
 import '../theme/app_theme.dart';
 import '../utils/logger.dart';
@@ -744,19 +745,12 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
     required double? selected,
     required ValueChanged<double> onChanged,
   }) {
-    return Column(
-      children: [
+    return SchaalKiezer(
+      selected: selected,
+      onChanged: onChanged,
+      opties: [
         for (final o in options)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _OptieTile(
-              label: o.label,
-              value: o.value,
-              color: o.color,
-              selected: selected == o.value,
-              onTap: () => onChanged(o.value),
-            ),
-          ),
+          SchaalOptie(value: o.value, label: o.label, color: o.color),
       ],
     );
   }
@@ -858,56 +852,3 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
   }
 }
 
-class _OptieTile extends StatelessWidget {
-  final String label;
-  final double value;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _OptieTile({
-    required this.label,
-    required this.value,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppTheme.smallRadius),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.15) : Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(AppTheme.smallRadius),
-          border: Border.all(
-            color: selected ? color : Theme.of(context).dividerColor,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

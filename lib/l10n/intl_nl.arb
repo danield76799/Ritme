@@ -1036,5 +1036,9 @@
   "stopDatumWijzigen": "Stopdatum wijzigen",
   "stopDatumBijgewerkt": "Stopdatum bijgewerkt",
   "tovVorigeWeek": "t.o.v. vorige week",
-  "verschilVorigeWeek": "Verschillen t.o.v. vorige week"
+  "verschilVorigeWeek": "Verschillen t.o.v. vorige week",
+  "rapportPreviewTitel": "Deze periode in één oogopslag",
+  "rapportPreviewStemmingDagen": "Dagen met een stemming",
+  "rapportPreviewDagboek": "Dagboeknotities",
+  "rapportPreviewMedicatie": "Medicatie in gebruik"
 }

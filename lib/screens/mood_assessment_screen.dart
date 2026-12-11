@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../generated/l10n/app_localizations.dart';
+import '../widgets/schaal_kiezer.dart';
 import '../service_locator.dart';
 import '../utils/mood_assessment_scorer.dart';
 import '../utils/bipolar_tag_l10n.dart';
@@ -651,6 +652,9 @@ class _ChoiceQuestion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Lange schalen (7+ stappen) worden compact: waarde-pilletjes met de
+    // toelichting van de keuze eronder. Korte lijsten houden de volle rijen.
+    final compact = options.length >= 7;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -670,15 +674,30 @@ class _ChoiceQuestion extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: 16),
-          for (final opt in options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _OptionTile(
-                option: opt,
-                isSelected: selected == opt.value,
-                onTap: () => onChanged(opt.value),
+          if (compact)
+            SchaalKiezer(
+              selected: selected,
+              onChanged: onChanged,
+              opties: [
+                for (final o in options)
+                  SchaalOptie(
+                    value: o.value,
+                    label: o.label,
+                    beschrijving: o.label,
+                    color: o.color,
+                  ),
+              ],
+            )
+          else
+            for (final opt in options)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _OptionTile(
+                  option: opt,
+                  isSelected: selected == opt.value,
+                  onTap: () => onChanged(opt.value),
+                ),
               ),
-            ),
         ],
       ),
     );
