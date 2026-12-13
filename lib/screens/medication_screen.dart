@@ -251,6 +251,14 @@ class _MedicationScreenState extends State<MedicationScreen> {
         'aantal_ingenomen': clamped,
         'dosering': dosering,
       });
+      // Ook bij het bijstellen van het aantal: een ingevulde medicatie mag
+      // vandaag niet meer pingen. Herplan daarom hier net als in
+      // _toggleIntake (anders blijft de herinnering van vandaag staan).
+      try {
+        await NotificationHelper.instance.rescheduleAllMedicationReminders();
+      } catch (e) {
+        AppLogger.error('Herplannen medicatie-herinnering mislukt', error: e);
+      }
       _loadData();
     } catch (e, stackTrace) {
       AppLogger.error('Failed to set intake count', error: e, stackTrace: stackTrace);
@@ -352,6 +360,14 @@ class _MedicationScreenState extends State<MedicationScreen> {
         'aantal_ingenomen': _intakesForDay[configId] ?? 0,
         'dosering': confirmed,
       });
+
+      // Ook een bevestigde dosering telt als "ingevuld" — herplan zodat de
+      // herinnering van vandaag niet meer afgaat.
+      try {
+        await NotificationHelper.instance.rescheduleAllMedicationReminders();
+      } catch (e) {
+        AppLogger.error('Herplannen medicatie-herinnering mislukt', error: e);
+      }
 
       // Wijkt de per-dag dosering af van de standaarddosis, dan vragen of de
       // standaarddosis mee aangepast moet worden. Zo blijft de config in sync
