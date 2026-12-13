@@ -31,6 +31,7 @@ import 'screens/sleep_detail_screen.dart';
 import 'screens/statistics_screen.dart' show StatistiekenScherm;
 import 'screens/voortekenen_screen.dart';
 import 'screens/weight_screen.dart';
+import 'screens/maandkalender_screen.dart';
 import 'services/theme_service.dart';
 
 // Pages & Utils
@@ -239,6 +240,7 @@ class RitmeAppState extends State<RitmeApp> {
         '/help': (context) => HelpScreen(),
         '/voortekenen': (context) => VoortekenenScreen(),
         '/crisisplan': (context) => CrisisPlanScreen(),
+        '/maandkalender': (context) => const MaandkalenderScreen(),
         '/rapport': (context) => RapportScreen(),
       },
     );

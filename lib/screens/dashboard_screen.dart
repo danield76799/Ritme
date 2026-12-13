@@ -583,11 +583,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                 case 4: Navigator.pushNamed(context, '/voortekenen'); break;
                 case 5: Navigator.pushNamed(context, '/rapport'); break;
                 case 6: Navigator.pushNamed(context, '/help'); break;
+                case 8: Navigator.pushNamed(context, '/maandkalender'); break;
                 case 7: _logout(); break;
               }
             },
             itemBuilder: (context) => [
               PopupMenuItem(value: 0, child: ListTile(leading: Icon(lucideIcon('barChart')), title: Text(AppLocalizations.of(context).statistieken), contentPadding: EdgeInsets.zero, dense: true)),
+              PopupMenuItem(value: 8, child: ListTile(leading: Icon(lucideIcon('calendarDays')), title: Text(AppLocalizations.of(context).maandkalenderTitel), contentPadding: EdgeInsets.zero, dense: true)),
               const PopupMenuDivider(),
               PopupMenuItem(value: 2, child: ListTile(leading: Icon(lucideIcon('scale')), title: Text(AppLocalizations.of(context).gewicht), contentPadding: EdgeInsets.zero, dense: true)),
               PopupMenuItem(value: 3, child: ListTile(leading: Icon(lucideIcon('calendarDays')), title: Text(AppLocalizations.of(context).afspraken), contentPadding: EdgeInsets.zero, dense: true)),
