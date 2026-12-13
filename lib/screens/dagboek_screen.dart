@@ -8,6 +8,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../theme/app_theme.dart';
+import '../utils/dagboek_notities.dart';
 
 /// Dagboek-scherm: dagelijkse check-in met 5-sterren score en notities.
 /// Ondersteunt backfill (eerdere dagen aanpassen) via initialDate.
@@ -29,6 +30,7 @@ class _DagboekScreenState extends State<DagboekScreen> {
   bool _bekijkModus = false;
   int _score = 0; // 1..5 (0 = niet gekozen)
   String? _opgeslagenTekst;
+  List<DagboekNotitie> _notities = [];
   int _woorden = 0;
 
   static const _maxWoorden = 250;
@@ -75,13 +77,17 @@ class _DagboekScreenState extends State<DagboekScreen> {
         setState(() {
           _score = (dagboek['score'] as num?)?.toInt() ?? 0;
           _opgeslagenTekst = dagboek['tekst'] as String?;
+          _notities = notitiesUitTekst(dagboek['notities']?.toString());
           _tekstController.text = _opgeslagenTekst ?? '';
           _woorden = _telWoorden(_tekstController.text);
           _bekijkModus = true;
           _isLoading = false;
         });
       } else {
-        setState(() => _isLoading = false);
+        setState(() {
+          _notities = [];
+          _isLoading = false;
+        });
       }
     } catch (e) {
       AppLogger.error('Dagboek: laden mislukt', error: e);
@@ -204,11 +210,12 @@ class _DagboekScreenState extends State<DagboekScreen> {
 
     try {
       await ensureInitialized();
-      await db.upsertDagboek({
-        'date': _formattedToday,
-        'score': _score,
-        'tekst': _tekstController.text.trim(),
-      });
+      final bestaand =
+          await db.getDagboek(_formattedToday) ?? <String, dynamic>{};
+      bestaand['date'] = _formattedToday;
+      bestaand['score'] = _score;
+      bestaand['tekst'] = _tekstController.text.trim();
+      await db.upsertDagboek(dagboekMetNotities(bestaand, _notities));
 
       if (!mounted) return;
       setState(() {
@@ -221,6 +228,166 @@ class _DagboekScreenState extends State<DagboekScreen> {
       AppLogger.error('Dagboek: opslaan mislukt', error: e);
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  /// Notities staan los van de daginvulling en worden direct bewaard
+  /// (snel noteren door de dag heen, ook zonder dagcijfer).
+  Future<void> _notitiesBewaren() async {
+    final bestaand =
+        await db.getDagboek(_formattedToday) ?? <String, dynamic>{};
+    bestaand['date'] = _formattedToday;
+    await db.upsertDagboek(dagboekMetNotities(bestaand, _notities));
+  }
+
+  Future<void> _notitieToevoegen() async {
+    final l10n = AppLocalizations.of(context);
+    final tekstController = TextEditingController();
+    final toegevoegd = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.notitieToevoegen),
+        content: TextField(
+          controller: tekstController,
+          maxLines: 3,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: l10n.notitieTekstHint,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppTheme.smallRadius),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.annuleren),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.notitieOpslaan),
+          ),
+        ],
+      ),
+    );
+    final tekst = tekstController.text.trim();
+    tekstController.dispose();
+    if (toegevoegd != true || tekst.isEmpty) return;
+    setState(() {
+      _notities = notitieToevoegen(
+        _notities,
+        tijd: notitieTijdVanMoment(DateTime.now()),
+        tekst: tekst,
+      );
+    });
+    try {
+      await _notitiesBewaren();
+    } catch (e) {
+      AppLogger.error('Dagboek: notitie opslaan mislukt', error: e);
+    }
+  }
+
+  Future<void> _notitieVerwijderenOp(int index) async {
+    final l10n = AppLocalizations.of(context);
+    final bevestig = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.notitieVerwijderenBevestigen),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.annuleren),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.notitieVerwijderen),
+          ),
+        ],
+      ),
+    );
+    if (bevestig != true) return;
+    setState(() {
+      _notities = notitieVerwijderen(_notities, index);
+    });
+    try {
+      await _notitiesBewaren();
+    } catch (e) {
+      AppLogger.error('Dagboek: notitie verwijderen mislukt', error: e);
+    }
+  }
+
+  Widget _notitiesSectie(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppTheme.smallRadius),
+        border: AppTheme.cardBorder(context),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.notities,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _notitieToevoegen,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.notitieToevoegen),
+              ),
+            ],
+          ),
+          if (_notities.isEmpty)
+            Text(
+              l10n.notitiesLeeg,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.mutedTextOn(theme.brightness),
+              ),
+            )
+          else
+            for (var i = 0; i < _notities.length; i++) ...[
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _notities[i].tijd,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_notities[i].tekst)),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    tooltip: l10n.notitieVerwijderen,
+                    onPressed: () => _notitieVerwijderenOp(i),
+                  ),
+                ],
+              ),
+            ],
+        ],
+      ),
+    );
   }
 
   Future<void> _exporteren() async {
@@ -241,6 +408,9 @@ class _DagboekScreenState extends State<DagboekScreen> {
 
         buffer.writeln('## $date');
         buffer.writeln('**Score:** ${_scoreLabel(score)}\n');
+        for (final n in notitiesUitTekst(dagboek['notities']?.toString())) {
+          buffer.writeln('- ${n.tijd} ${n.tekst}');
+        }
         if (tekst.isNotEmpty) {
           buffer.writeln('$tekst\n');
         }
@@ -474,6 +644,8 @@ class _DagboekScreenState extends State<DagboekScreen> {
             ),
             const SizedBox(height: 24),
           ],
+          _notitiesSectie(context),
+          const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: _startAanpassen,
             icon: const Icon(Icons.edit),
@@ -528,6 +700,8 @@ class _DagboekScreenState extends State<DagboekScreen> {
               counterText: l10n.dagboekWoordenTellen(_woorden),
             ),
           ),
+          const SizedBox(height: 24),
+          _notitiesSectie(context),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,

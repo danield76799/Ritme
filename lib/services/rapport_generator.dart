@@ -2,6 +2,7 @@ import '../service_locator.dart';
 import 'dose_runs.dart';
 import 'report_window.dart';
 import 'rapport_strings.dart';
+import '../utils/dagboek_notities.dart';
 
 /// Alle databasegegevens die de rapport-secties gebruiken, plus de
 ///elperlogica om de periode consistent te hanteren.
@@ -1413,6 +1414,9 @@ class RapportGenerator {
           pScore: pScores[iso],
         )}**');
         buf.writeln('  > ${tekst.trim()}');
+      }
+      for (final n in notitiesUitTekst(entry['notities']?.toString())) {
+        buf.writeln('  > **${n.tijd}** — ${n.tekst}');
       }
     }
     buf.writeln();
