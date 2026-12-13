@@ -1040,5 +1040,18 @@
   "rapportPreviewTitel": "Deze periode in één oogopslag",
   "rapportPreviewStemmingDagen": "Dagen met een stemming",
   "rapportPreviewDagboek": "Dagboeknotities",
-  "rapportPreviewMedicatie": "Medicatie in gebruik"
+  "rapportPreviewMedicatie": "Medicatie in gebruik",
+  "notities": "Notities",
+  "notitiesLeeg": "Nog geen notities",
+  "notitieToevoegen": "Notitie toevoegen",
+  "notitieVerwijderen": "Notitie verwijderen",
+  "notitieVerwijderenBevestigen": "Deze notitie verwijderen?",
+  "notitieTekstHint": "Waar wil je iets over kwijt?",
+  "notitieOpslaan": "Notitie opslaan",
+  "maandkalenderTitel": "Maandkalender",
+  "maandkalenderUitleg": "Kleur én cijfer tonen je dagcijfer. Tik op een dag voor details.",
+  "maandkalenderGeenData": "Nog geen dagcijfers deze maand",
+  "maandkalenderVorige": "Vorige maand",
+  "maandkalenderVolgende": "Volgende maand",
+  "dagZonderScore": "Geen dagcijfer"
 }

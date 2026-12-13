@@ -1050,5 +1050,18 @@
   "rapportPreviewTitel": "This period at a glance",
   "rapportPreviewStemmingDagen": "Days with a mood log",
   "rapportPreviewDagboek": "Journal entries",
-  "rapportPreviewMedicatie": "Medication in use"
+  "rapportPreviewMedicatie": "Medication in use",
+  "notities": "Notes",
+  "notitiesLeeg": "No notes yet",
+  "notitieToevoegen": "Add note",
+  "notitieVerwijderen": "Delete note",
+  "notitieVerwijderenBevestigen": "Delete this note?",
+  "notitieTekstHint": "What's on your mind?",
+  "notitieOpslaan": "Save note",
+  "maandkalenderTitel": "Month calendar",
+  "maandkalenderUitleg": "Colour and number show your day score. Tap a day for details.",
+  "maandkalenderGeenData": "No day scores this month yet",
+  "maandkalenderVorige": "Previous month",
+  "maandkalenderVolgende": "Next month",
+  "dagZonderScore": "No day score"
 }
