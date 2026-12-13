@@ -6,10 +6,12 @@ import '../generated/l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../utils/dagboek_notities.dart';
 import '../utils/maandkalender_logica.dart';
+import '../widgets/dag_detail_dialog.dart';
 import '../widgets/maandkalender.dart';
 
 /// Maandoverzicht van dagcijfers (eMoods-idee: kleurkalender zonder oordeel),
-/// met per dag de notities van die dag terug te lezen.
+/// met per dag de details (dagcijfer, dagboektekst en notities) terug te
+/// lezen.
 class MaandkalenderScreen extends StatefulWidget {
   const MaandkalenderScreen({super.key});
 
@@ -20,6 +22,7 @@ class MaandkalenderScreen extends StatefulWidget {
 class _MaandkalenderScreenState extends State<MaandkalenderScreen> {
   DateTime _maand = DateTime(DateTime.now().year, DateTime.now().month);
   Map<String, int> _dagcijfers = {};
+  Map<String, String> _tekstPerDatum = {};
   Map<String, List<DagboekNotitie>> _notitiesPerDatum = {};
   bool _geladen = false;
 
@@ -40,6 +43,10 @@ class _MaandkalenderScreenState extends State<MaandkalenderScreen> {
     if (!mounted) return;
     setState(() {
       _dagcijfers = dagcijfersPerDatum(rijen);
+      _tekstPerDatum = {
+        for (final rij in rijen)
+          (rij['date'] ?? '') as String: (rij['tekst'] ?? '') as String,
+      };
       _notitiesPerDatum = {
         for (final rij in rijen)
           (rij['date'] ?? '') as String: notitiesUitTekst(
@@ -55,89 +62,21 @@ class _MaandkalenderScreenState extends State<MaandkalenderScreen> {
       _maand = DateTime(_maand.year, _maand.month + richting);
       _geladen = false;
       _dagcijfers = {};
+      _tekstPerDatum = {};
       _notitiesPerDatum = {};
     });
     _laden();
   }
 
   Future<void> _dagDetails(DateTime dag) async {
-    final l10n = AppLocalizations.of(context);
     final sleutel = datumAlsSleutel(dag);
-    final cijfer = _dagcijfers[sleutel] ?? 0;
-    final notities = _notitiesPerDatum[sleutel] ?? const <DagboekNotitie>[];
-    final locale = Localizations.localeOf(context).toString().split('_').first;
-
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(DateFormat('EEEE d MMMM', locale).format(dag)),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (cijfer > 0)
-                Row(
-                  children: [
-                    for (var i = 1; i <= 5; i++)
-                      Icon(
-                        i <= cijfer ? Icons.star : Icons.star_border,
-                        size: 20,
-                        color: i <= cijfer ? Colors.amber : Colors.grey,
-                      ),
-                    const SizedBox(width: 8),
-                    Text('$cijfer', style: const TextStyle(fontSize: 16)),
-                  ],
-                )
-              else
-                Text(l10n.dagZonderScore),
-              if (notities.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(
-                  l10n.notities,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                for (final n in notities)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(dialogContext)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            n.tijd,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(n.tekst)),
-                      ],
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(MaterialLocalizations.of(dialogContext).okButtonLabel),
-          ),
-        ],
+      builder: (dialogContext) => DagDetailDialog(
+        dag: dag,
+        cijfer: _dagcijfers[sleutel] ?? 0,
+        tekst: _tekstPerDatum[sleutel],
+        notities: _notitiesPerDatum[sleutel] ?? const [],
       ),
     );
   }

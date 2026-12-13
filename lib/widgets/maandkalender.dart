@@ -98,6 +98,9 @@ class _DagCel extends StatelessWidget {
         ? theme.colorScheme.primary
             .withValues(alpha: dagcijferDekking(cijfer))
         : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35);
+    final tekstKleur = cijfer >= 4
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurface;
 
     return AspectRatio(
       aspectRatio: 1,
@@ -115,24 +118,39 @@ class _DagCel extends StatelessWidget {
                   ? Border.all(color: theme.colorScheme.outline, width: 1.5)
                   : null,
             ),
-            child: heeftCijfer
-                ? Text(
-                    '$cijfer',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: cijfer >= 4
-                          ? theme.colorScheme.onPrimary
-                          : theme.colorScheme.onSurface,
-                    ),
-                  )
-                : Text(
+            // Dagnummer altijd zichtbaar (de datum is de primaire
+            // informatie); het dagcijfer staat eronder — samen met de kleur.
+            // FittedBox voorkomt overflow bij grote tekstschaal.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
                     '${dag.day}',
                     style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.mutedTextOn(theme.brightness),
+                      fontSize: 14,
+                      fontWeight:
+                          heeftCijfer ? FontWeight.w400 : FontWeight.w600,
+                      color: heeftCijfer
+                          ? tekstKleur
+                          : AppTheme.mutedTextOn(theme.brightness),
                     ),
                   ),
+                  if (heeftCijfer) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      '$cijfer',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: tekstKleur,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

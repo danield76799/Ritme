@@ -50,15 +50,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dag met cijfer toont het cijfer in plaats van het dagnummer',
-      (tester) async {
+  testWidgets('dag met cijfer toont dagnummer én cijfer', (tester) async {
     await pompMaandkalender(
       tester,
       dagcijfers: {'2026-09-22': 3},
     );
-    // Dag 22 toont nu het dagcijfer 3 (kleur én cijfer dragen samen de info).
-    expect(find.text('22'), findsNothing);
-    expect(find.text('3'), findsWidgets);
+    // Dag 22 blijft zichtbaar (datum) én toont het dagcijfer eronder. Zoek
+    // binnen de cel: dag 3 heet zelf ook '3'.
+    final cel = find.byKey(const ValueKey('dagcel-2026-09-22'));
+    expect(find.descendant(of: cel, matching: find.text('22')), findsOneWidget);
+    expect(find.descendant(of: cel, matching: find.text('3')), findsOneWidget);
   });
 
   testWidgets('tikken op een dag geeft de juiste datum terug', (tester) async {
