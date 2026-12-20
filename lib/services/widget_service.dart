@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/services.dart';
 
 import '../service_locator.dart';
+import 'notification_helper.dart';
 
 /// Service that handles home screen widget interactions.
 ///
@@ -77,6 +78,18 @@ class WidgetService {
         'date': today,
         'aantal_ingenomen': 1,
       });
+
+      // Ook een inname vanaf de widget telt als afgevinkt: herplan de
+      // medicatie-herinneringen zodat de melding van vandaag niet blijft staan.
+      try {
+        await NotificationHelper.instance.rescheduleAllMedicationReminders();
+      } catch (e) {
+        developer.log(
+          'Widget medication reminder reschedule failed: $e',
+          name: 'WidgetService',
+          error: e,
+        );
+      }
 
       developer.log('Widget medication logged: $medId', name: 'WidgetService');
     } catch (e, stackTrace) {

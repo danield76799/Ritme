@@ -252,8 +252,13 @@ class _MedicationScreenState extends State<MedicationScreen> {
         'dosering': dosering,
       });
       // Ook bij het bijstellen van het aantal: een ingevulde medicatie mag
-      // vandaag niet meer pingen. Herplan daarom hier net als in
-      // _toggleIntake (anders blijft de herinnering van vandaag staan).
+      // vandaag niet meer pingen. Eerst de herinnering direct annuleren en
+      // daarna alles herplannen, zodat een blijven hangende melding verdwijnt.
+      try {
+        await NotificationHelper.instance.cancelMedicationReminder(configId);
+      } catch (e) {
+        AppLogger.error('Annuleren medicatie-herinnering mislukt', error: e);
+      }
       try {
         await NotificationHelper.instance.rescheduleAllMedicationReminders();
       } catch (e) {
@@ -301,6 +306,13 @@ class _MedicationScreenState extends State<MedicationScreen> {
       });
       // Afgevinkt of weer verwijderd — medicatie-herinneringen van vandaag
       // aanpassen (goed) zodat een ingevulde medicatie vandaag niet meer pingt.
+      if (newVal > 0) {
+        try {
+          await NotificationHelper.instance.cancelMedicationReminder(configId);
+        } catch (e) {
+          AppLogger.error('Annuleren medicatie-herinnering mislukt', error: e);
+        }
+      }
       try {
         await NotificationHelper.instance.rescheduleAllMedicationReminders();
       } catch (e) {
@@ -363,6 +375,11 @@ class _MedicationScreenState extends State<MedicationScreen> {
 
       // Ook een bevestigde dosering telt als "ingevuld" — herplan zodat de
       // herinnering van vandaag niet meer afgaat.
+      try {
+        await NotificationHelper.instance.cancelMedicationReminder(configId);
+      } catch (e) {
+        AppLogger.error('Annuleren medicatie-herinnering mislukt', error: e);
+      }
       try {
         await NotificationHelper.instance.rescheduleAllMedicationReminders();
       } catch (e) {

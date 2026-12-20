@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../utils/notif_strings.dart';
 import '../utils/checkin_status.dart';
@@ -157,6 +158,7 @@ class NotificationHelper {
       final initialized = await _notifications.initialize(
         initSettings,
         onDidReceiveNotificationResponse: _onNotificationResponse,
+        onDidReceiveBackgroundNotificationResponse: notificationBackgroundHandler,
       );
       if (initialized == null || !initialized) {
         AppLogger.warning('Notificatie initialisatie mislukt of geweigerd');
@@ -1385,7 +1387,7 @@ class NotificationHelper {
         'Bedtijdherinnering gepland om $tijd (vandaagGedaan=$vandaagGedaan)');
   }
 
-  void _onNotificationResponse(NotificationResponse response) async {
+  Future<void> _onNotificationResponse(NotificationResponse response) async {
     final payload = response.payload;
     final actionId = response.actionId;
 
@@ -1473,9 +1475,15 @@ class NotificationHelper {
           );
         }
         // Wie zijn medicijn al heeft afgevinkt (of bewust heeft overgeslagen)
-        // hoeft vandaag geen herinnering meer. Alles herplannen zodat de
-        // rest van vandaag niet meer afgaat.
+        // hoeft vandaag geen herinnering meer. Eerst de bestaande melding
+        // direct annuleren en daarna alles herplannen, zodat de rest van
+        // vandaag niet meer afgaat — ook als het herplannen zelf mislukt.
         if (actionId == 'taken' || actionId == 'skip') {
+          try {
+            await cancelMedicationReminder(medicationId);
+          } catch (e) {
+            AppLogger.error('Medicatie-herinnering annuleren mislukt', error: e);
+          }
           try {
             await rescheduleAllMedicationReminders();
           } catch (e) {
@@ -1484,5 +1492,25 @@ class NotificationHelper {
         }
       }
     }
+  }
+}
+
+/// Wordt in een aparte achtergrond-isolate aangeroepen wanneer de gebruiker
+/// een notificatie-actie kiest terwijl de app niet actief is (bijv. "Genomen"
+/// of "Overslaan"). Zonder deze handler deed de actie niets: de inname werd
+/// niet vastgelegd en de herinnering bleef daardoor terugkomen.
+@pragma('vm:entry-point')
+void notificationBackgroundHandler(NotificationResponse response) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await initDatabase();
+    await NotificationHelper.instance.initialize();
+    await NotificationHelper.instance._onNotificationResponse(response);
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Achtergrond-notificatieactie mislukt',
+      error: e,
+      stackTrace: stackTrace,
+    );
   }
 }
