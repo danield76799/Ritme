@@ -42,6 +42,7 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
   // SRM-tijden
   TimeOfDay? _avondeten;
   TimeOfDay? _bedTime;
+  TimeOfDay? _targetBedTime;
 
   bool _isSaving = false;
   bool _toonFouten = false;
@@ -83,6 +84,7 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
       final assessment = await db.getMoodAssessment(_formattedToday);
       final log = await db.getDailyLog(_formattedToday);
       final srm = await db.getSrmActivities(_formattedToday);
+      final settings = await db.getSettings();
 
       if (!mounted) return;
       double? toDouble(dynamic v) =>
@@ -98,6 +100,10 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
         final p = s.split(':');
         return TimeOfDay(hour: int.tryParse(p[0]) ?? 0, minute: int.tryParse(p[1]) ?? 0);
       }
+
+      // De tijdpicker bij "Hoe laat ga je naar bed?" start op de ingestelde
+      // slaaptijd als er nog geen bedtijd is ingevuld — niet op de klok van nu.
+      _targetBedTime = parseTime(settings?['target_slapen']?.toString());
       TimeOfDay? srmTijd(String type) {
         for (final a in srm) {
           if (a['activity_type']?.toString() == type &&
@@ -151,7 +157,7 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
   Future<TimeOfDay?> _pickTime(TimeOfDay? current) async {
     return showTimePicker(
       context: context,
-      initialTime: current ?? TimeOfDay.now(),
+      initialTime: current ?? _targetBedTime ?? TimeOfDay.now(),
       builder: (context, child) {
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),

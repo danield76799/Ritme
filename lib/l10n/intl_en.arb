@@ -1063,5 +1063,12 @@
   "maandkalenderGeenData": "No day scores this month yet",
   "maandkalenderVorige": "Previous month",
   "maandkalenderVolgende": "Next month",
-  "dagZonderScore": "No day score"
+  "dagZonderScore": "No day score",
+  "bedtijdVraag": "Bedtime prompt",
+  "bedtijdVraagTitel": "What time are you going to sleep tonight?",
+  "bedtijdVraagSubtitel": "That way we can calculate your sleep duration when you wake up tomorrow.",
+  "bedtijdAanpassen": "Change time",
+  "bedtijdOpslaan": "Save bedtime",
+  "bedtijdOpgeslagen": "Bedtime saved: {tijd}",
+  "bedtijdOpslaanMislukt": "Could not save bedtime"
 }

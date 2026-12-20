@@ -1053,5 +1053,12 @@
   "maandkalenderGeenData": "Nog geen dagcijfers deze maand",
   "maandkalenderVorige": "Vorige maand",
   "maandkalenderVolgende": "Volgende maand",
-  "dagZonderScore": "Geen dagcijfer"
+  "dagZonderScore": "Geen dagcijfer",
+  "bedtijdVraag": "Bedtijdvraag",
+  "bedtijdVraagTitel": "Hoe laat ga je vanavond slapen?",
+  "bedtijdVraagSubtitel": "Dan kunnen we morgen je slaapduur berekenen zodra je wakker wordt.",
+  "bedtijdAanpassen": "Tijd aanpassen",
+  "bedtijdOpslaan": "Bedtijd opslaan",
+  "bedtijdOpgeslagen": "Bedtijd opgeslagen: {tijd}",
+  "bedtijdOpslaanMislukt": "Bedtijd opslaan mislukt"
 }

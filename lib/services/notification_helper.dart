@@ -952,6 +952,7 @@ class NotificationHelper {
   /// (id*100 % 100000, dus <100000) gebruiken, zodat er geen collisie is.
   static const int _ochtendNotifId = 900001;
   static const int _avondNotifId = 900002;
+  static const int _bedtijdNotifId = 900003;
   static const int _weekDigestNotifId = 900300;
   static const int _backupReminderNotifId = 900400;
   static const String backupReminderAanKey = 'backup_herinnering_aan';
@@ -961,12 +962,15 @@ class NotificationHelper {
 
   static const String _ochtendKey = 'notif_ochtend_tijd';
   static const String _avondKey = 'notif_avond_tijd';
+  static const String _bedtijdKey = 'notif_bedtijd_tijd';
   static const String _ochtendAanKey = 'notif_ochtend_aan';
   static const String _avondAanKey = 'notif_avond_aan';
+  static const String _bedtijdAanKey = 'notif_bedtijd_aan';
 
   /// Standaardtijden wanneer de gebruiker niets heeft ingesteld.
   static const String defaultOchtendTijd = '08:00';
   static const String defaultAvondTijd = '21:00';
+  static const String defaultBedtijdTijd = '18:30';
 
   /// Naam van de resolved tijdzone (bv. Europe/Amsterdam), zichtbaar in
   /// Instellingen. Valt de init terug op UTC, dan valt dat hier direct op:
@@ -1027,6 +1031,9 @@ class NotificationHelper {
       final ochtendTijd =
           settings[_ochtendKey]?.toString() ?? defaultOchtendTijd;
       final avondTijd = settings[_avondKey]?.toString() ?? defaultAvondTijd;
+      final bedtijdAan = _asBool(settings[_bedtijdAanKey], true);
+      final bedtijdTijd =
+          settings[_bedtijdKey]?.toString() ?? defaultBedtijdTijd;
 
       if (ochtendAan) {
         try {
@@ -1068,8 +1075,24 @@ class NotificationHelper {
         }
       }
 
+      if (bedtijdAan) {
+        try {
+          await _scheduleBedtijd(tijd: bedtijdTijd);
+        } catch (e) {
+          eersteFout ??= e.toString();
+          AppLogger.error('Bedtijdherinnering plannen mislukt', error: e);
+        }
+      } else {
+        try {
+          await _notifications.cancel(_bedtijdNotifId);
+        } catch (e) {
+          eersteFout ??= e.toString();
+          AppLogger.error('Bedtijdherinnering annuleren mislukt', error: e);
+        }
+      }
+
       AppLogger.info(
-          'Check-in herinneringen gepland: ochtend=$ochtendAan@$ochtendTijd, avond=$avondAan@$avondTijd');
+          'Check-in herinneringen gepland: ochtend=$ochtendAan@$ochtendTijd, avond=$avondAan@$avondTijd, bedtijd=$bedtijdAan@$bedtijdTijd');
     } catch (e) {
       eersteFout ??= e.toString();
       AppLogger.error('Check-in herinneringen plannen mislukt', error: e);
@@ -1293,9 +1316,85 @@ class NotificationHelper {
         '(gisterenGemist=$gisterenGemist)');
   }
 
+  Future<void> _scheduleBedtijd({required String tijd}) async {
+    final parts = tijd.split(':');
+    final hour =
+        int.tryParse(parts.isNotEmpty ? parts[0] : '') ?? 18;
+    final minute =
+        int.tryParse(parts.length > 1 ? parts[1] : '') ?? 30;
+
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    final vandaagGedaan =
+        await CheckinStatus.heeftBedtijd(CheckinStatus.dateKey(now));
+    if (scheduled.isBefore(now) || vandaagGedaan) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+
+    final androidDetails = AndroidNotificationDetails(
+      'checkin_reminders',
+      NotifStrings.checkinReminders,
+      channelDescription: NotifStrings.bedtimeQuestionDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+      showWhen: true,
+      enableVibration: true,
+      playSound: true,
+    );
+    const iosDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+
+    bool canScheduleExact = false;
+    try {
+      final androidImpl =
+          _notifications.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      canScheduleExact =
+          await androidImpl?.canScheduleExactNotifications() ?? false;
+    } catch (e) {
+      AppLogger.error('Exact-alarm check mislukt voor bedtijdvraag', error: e);
+    }
+
+    await _notifications.cancel(_bedtijdNotifId);
+    await _notifications.zonedSchedule(
+      _bedtijdNotifId,
+      NotifStrings.bedtimeTitle,
+      NotifStrings.bedtimeBody,
+      scheduled,
+      NotificationDetails(android: androidDetails, iOS: iosDetails),
+      androidScheduleMode: canScheduleExact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
+      payload: 'bedtijd:avond',
+    );
+
+    AppLogger.info(
+        'Bedtijdherinnering gepland om $tijd (vandaagGedaan=$vandaagGedaan)');
+  }
+
   void _onNotificationResponse(NotificationResponse response) async {
     final payload = response.payload;
     final actionId = response.actionId;
+
+    // Bedtijdvraag: open het korte invulscherm voor vanavond.
+    if (payload == 'bedtijd:avond') {
+      _pendingCheckinRoute = '/bedtime';
+      AppLogger.debug('Bedtijdvraag-notificatie geopend');
+      return;
+    }
 
     // Check-in herinnering: stuur de app naar het juiste scherm. De payload
     // wordt door de navigator opgepikt zodra de app weer vooraan staat.

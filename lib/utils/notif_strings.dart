@@ -78,6 +78,18 @@ class NotifStrings {
       ? 'Vul je avond check-in in.'
       : 'Fill in your evening check-in.';
 
+  // --- Bedtijdvraag -----------------------------------------------------------
+
+  static String get bedtimeQuestion => _nl ? 'Bedtijdvraag' : 'Bedtime prompt';
+  static String get bedtimeQuestionDesc => _nl
+      ? 'Vraag in de avond hoe laat je gaat slapen'
+      : 'Evening prompt for your bedtime';
+  static String get bedtimeTitle =>
+      _nl ? '🌙 Hoe laat ga je slapen?' : '🌙 What time are you going to sleep?';
+  static String get bedtimeBody => _nl
+      ? 'Plan je bedtijd voor vanavond. Tik om het in te vullen.'
+      : 'Plan your bedtime for tonight. Tap to fill it in.';
+
   /// Toegevoegd aan de gewone tekst wanneer de dag ervoor niet volledig is
   /// ingevuld. Bewust als extra regel i.p.v. een losse melding: de gebruiker
   /// krijgt één herinnering, met de context erbij.

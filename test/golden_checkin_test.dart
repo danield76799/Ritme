@@ -7,6 +7,7 @@ import 'package:ritme/database/hive_database_helper.dart';
 import 'package:ritme/generated/l10n/app_localizations.dart';
 import 'package:ritme/screens/evening_checkin_screen.dart';
 import 'package:ritme/screens/morning_checkin_screen.dart';
+import 'package:ritme/screens/bedtime_question_screen.dart';
 import 'package:ritme/service_locator.dart';
 import 'package:ritme/theme/app_theme.dart';
 
@@ -47,5 +48,12 @@ void main() {
     await tester.pumpWidget(_app(const EveningCheckInScreen()));
     await tester.pumpAndSettle();
     await expectLater(find.byType(EveningCheckInScreen), matchesGoldenFile('goldens/avond_pagina.png'));
+  });
+
+  testWidgets('bedtijdvraag golden', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpWidget(_app(const BedtimeQuestionScreen()));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(BedtimeQuestionScreen), matchesGoldenFile('goldens/bedtijd_pagina.png'));
   });
 }

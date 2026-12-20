@@ -903,6 +903,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           defaultTijd: NotificationHelper.defaultAvondTijd,
         ),
         const SizedBox(height: 8),
+        _buildCheckinRow(
+          label: AppLocalizations.of(context).bedtijdVraag,
+          icon: Icons.bedtime_outlined,
+          aanKey: 'notif_bedtijd_aan',
+          tijdKey: 'notif_bedtijd_tijd',
+          defaultTijd: NotificationHelper.defaultBedtijdTijd,
+        ),
+        const SizedBox(height: 8),
         _buildWeekDigestRow(),
       ],
     );

@@ -73,6 +73,22 @@ class CheckinStatus {
     return false;
   }
 
+  /// Is de bedtijd van [dateKey] al bekend?
+  ///
+  /// De bedtijdvraag (en de avond check-in) schrijven `bed_time` in de
+  /// daily_log. Zodra die er staat, is de vraag voor vandaag beantwoord en
+  /// hoeft de herinnering pas morgen weer te komen.
+  static Future<bool> heeftBedtijd(String dateKey) async {
+    try {
+      final log = await db.getDailyLog(dateKey);
+      final bed = log?['bed_time']?.toString().trim() ?? '';
+      return bed.isNotEmpty;
+    } catch (_) {
+      // Bij een leesfout liever geen valse melding sturen.
+      return true;
+    }
+  }
+
   /// Beide check-ins in één keer (twee DB-reads parallel).
   static Future<({bool ochtend, bool avond})> voor(String dateKey) async {
     final results = await Future.wait([

@@ -24,6 +24,7 @@ import 'screens/dagboek_screen.dart';
 import 'screens/mood_assessment_screen.dart';
 import 'screens/morning_checkin_screen.dart';
 import 'screens/evening_checkin_screen.dart';
+import 'screens/bedtime_question_screen.dart';
 import 'screens/rapport_screen.dart';
 import 'screens/rhythm_detail_screen.dart';
 import 'screens/settings_screen.dart';
@@ -227,6 +228,7 @@ class RitmeAppState extends State<RitmeApp> {
         '/evening-checkin': (context) => EveningCheckInScreen(
           initialDate: ModalRoute.of(context)!.settings.arguments as String?,
         ),
+        '/bedtime': (context) => const BedtimeQuestionScreen(),
         '/activity': (context) => ActivityScreen(),
         '/medication': (context) => MedicationScreen(),
         '/settings': (context) => SettingsScreen(),
