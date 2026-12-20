@@ -1060,5 +1060,7 @@
   "bedtijdAanpassen": "Tijd aanpassen",
   "bedtijdOpslaan": "Bedtijd opslaan",
   "bedtijdOpgeslagen": "Bedtijd opgeslagen: {tijd}",
-  "bedtijdOpslaanMislukt": "Bedtijd opslaan mislukt"
+  "bedtijdOpslaanMislukt": "Bedtijd opslaan mislukt",
+  "ochtendBedtijdGisterenOnbekend": "Bedtijd van gisteren is nog onbekend",
+  "ochtendBedtijdGisterenInvullen": "Bedtijd gisteren invullen"
 }

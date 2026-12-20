@@ -199,6 +199,41 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
   String _formatTimeOfDay(TimeOfDay t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
+  /// Terugvaloptie: gisteravond is geen bedtijd ingevuld (bijv. geen avond
+  /// check-in of bedtijdvraag). Laat de gebruiker die alsnog in de ochtend
+  /// invullen, zodat de slaapduur toch berekend kan worden.
+  Future<void> _pickBedTimeYesterday() async {
+    var initial = const TimeOfDay(hour: 23, minute: 0);
+    try {
+      await ensureInitialized();
+      final settings = await db.getSettings();
+      final raw = settings?['target_slapen']?.toString();
+      if (raw != null && raw.contains(':')) {
+        final parts = raw.split(':');
+        initial = TimeOfDay(
+          hour: int.tryParse(parts[0]) ?? 23,
+          minute: int.tryParse(parts[1]) ?? 0,
+        );
+      }
+    } catch (e) {
+      AppLogger.error('MorningCheckIn: doelbedtijd laden mislukt', error: e);
+    }
+    if (!mounted) return;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _bedTimeYesterday = _formatTimeOfDay(picked));
+    }
+  }
+
   /// Slaapduur in uren: bedtijd gisteren → opstaantijd vandaag − wakker-gelegen.
   double? _calculateSleepHours() {
     if (_bedTimeYesterday == null || _wakeTime == null) return null;
@@ -281,6 +316,26 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
       //    opstaantijd + wakker-minuten van nu. Merge-preserving!
       if (_bedTimeYesterday != null) {
         await db.insertSleepLog(_formattedToday, _bedTimeYesterday!, wakeStr, _awakeMinutes);
+        // Was de bedtijd in de ochtend als terugvaloptie ingevuld? Vul dan ook
+        // de avondrij van gisteren aan, zodat die dag alsnog een bedtijd heeft.
+        try {
+          final ref = DateTime.tryParse(_formattedToday) ?? DateTime.now();
+          final g = ref.subtract(const Duration(days: 1));
+          final gisterKey =
+              '${g.year}-${g.month.toString().padLeft(2, '0')}-${g.day.toString().padLeft(2, '0')}';
+          final gisterLog = await db.getDailyLog(gisterKey);
+          if (gisterLog == null ||
+              (gisterLog['bed_time']?.toString().trim().isEmpty ?? true)) {
+            final merged = gisterLog != null
+                ? Map<String, dynamic>.from(gisterLog)
+                : <String, dynamic>{};
+            merged['date'] = gisterKey;
+            merged['bed_time'] = _bedTimeYesterday!;
+            await db.upsertDailyLog(merged);
+          }
+        } catch (e) {
+          AppLogger.error('MorningCheckIn: bedtijd gisteren bijwerken mislukt', error: e);
+        }
       }
 
       // 2. daily_log merge-preserving bijwerken (q4 + slaap + stemming)
@@ -683,22 +738,30 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
                   titel: l10n.ochtendHoeLaatOpgestaan,
                   subtitel: _bedTimeYesterday != null
                       ? l10n.ochtendBedtijdGisteren(_bedTimeYesterday!)
-                      : null,
+                      : l10n.ochtendBedtijdGisterenOnbekend,
                   fout: _toonFouten && _wakeTime == null,
-                  child: Center(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickWakeTime,
-                      icon: const Icon(Icons.access_time),
-                      label: Text(
-                        _wakeTime != null
-                            ? _formatTimeOfDay(_wakeTime!)
-                            : l10n.tikOmTijdInTeStellen,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  child: Column(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _pickWakeTime,
+                        icon: const Icon(Icons.access_time),
+                        label: Text(
+                          _wakeTime != null
+                              ? _formatTimeOfDay(_wakeTime!)
+                              : l10n.tikOmTijdInTeStellen,
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+                        ),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-                      ),
-                    ),
+                      if (_bedTimeYesterday == null)
+                        TextButton.icon(
+                          onPressed: _pickBedTimeYesterday,
+                          icon: const Icon(Icons.bedtime_outlined, size: 18),
+                          label: Text(l10n.ochtendBedtijdGisterenInvullen),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),

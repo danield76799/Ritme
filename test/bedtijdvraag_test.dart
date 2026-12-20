@@ -59,4 +59,15 @@ void main() {
     expect(screen, contains('upsertDailyLog'));
     expect(screen, contains('rescheduleCheckinReminders'));
   });
+
+  test('ochtend check-in heeft een terugvaloptie voor ontbrekende bedtijd', () {
+    final screen = _bron('lib/screens/morning_checkin_screen.dart');
+    expect(screen, contains('_pickBedTimeYesterday'));
+    expect(screen, contains('ochtendBedtijdGisterenInvullen'));
+    expect(
+      screen,
+      contains("merged['bed_time'] = _bedTimeYesterday"),
+      reason: 'de ingevulde bedtijd moet ook op de avondrij van gisteren komen',
+    );
+  });
 }
