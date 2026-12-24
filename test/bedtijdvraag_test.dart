@@ -70,4 +70,36 @@ void main() {
       reason: 'de ingevulde bedtijd moet ook op de avondrij van gisteren komen',
     );
   });
+
+  test('bedtijd is altijd zichtbaar en aanpasbaar in de ochtend check-in', () {
+    final screen = _bron('lib/screens/morning_checkin_screen.dart');
+    expect(screen, contains('ActionChip'));
+    expect(screen, contains('Icons.edit_outlined'));
+    expect(
+      screen,
+      contains('_bedTimeYesterday ??\n                                l10n.ochtendBedtijdGisterenInvullen'),
+      reason: 'de chip toont de bedtijd als die bekend is, anders de invul-actie',
+    );
+    expect(
+      screen.contains('if (_bedTimeYesterday == null)\n                        TextButton.icon'),
+      isFalse,
+      reason: 'de aanpasactie mag niet meer alleen bij een ontbrekende tijd staan',
+    );
+  });
+
+  test('de tijdpicker start op de bestaande bedtijd', () {
+    final screen = _bron('lib/screens/morning_checkin_screen.dart');
+    expect(screen, contains('final huidig = _bedTimeYesterday'));
+    expect(screen, contains('initial = TimeOfDay(hour: uur, minute: minuut)'));
+  });
+
+  test('een gewijzigde bedtijd overschrijft de geplande avondrij', () {
+    final screen = _bron('lib/screens/morning_checkin_screen.dart');
+    expect(
+      screen.contains("gisterLog == null ||\n              (gisterLog['bed_time']"),
+      isFalse,
+      reason: 'een later geworden bedtijd moet ook een bestaande avondrij bijwerken',
+    );
+    expect(screen, contains("merged['bed_time'] = _bedTimeYesterday!;"));
+  });
 }

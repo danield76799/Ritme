@@ -204,19 +204,32 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
   /// invullen, zodat de slaapduur toch berekend kan worden.
   Future<void> _pickBedTimeYesterday() async {
     var initial = const TimeOfDay(hour: 23, minute: 0);
-    try {
-      await ensureInitialized();
-      final settings = await db.getSettings();
-      final raw = settings?['target_slapen']?.toString();
-      if (raw != null && raw.contains(':')) {
-        final parts = raw.split(':');
-        initial = TimeOfDay(
-          hour: int.tryParse(parts[0]) ?? 23,
-          minute: int.tryParse(parts[1]) ?? 0,
-        );
+    // Bij aanpassen start de picker op de tijd die er al staat (bijv. de
+    // geplande 21:15), niet op de doelbedtijd uit de instellingen.
+    final huidig = _bedTimeYesterday;
+    if (huidig != null && huidig.contains(':')) {
+      final parts = huidig.split(':');
+      final uur = int.tryParse(parts[0]);
+      final minuut = parts.length > 1 ? int.tryParse(parts[1]) : 0;
+      if (uur != null && minuut != null && uur >= 0 && uur <= 23 &&
+          minuut >= 0 && minuut <= 59) {
+        initial = TimeOfDay(hour: uur, minute: minuut);
       }
-    } catch (e) {
-      AppLogger.error('MorningCheckIn: doelbedtijd laden mislukt', error: e);
+    } else {
+      try {
+        await ensureInitialized();
+        final settings = await db.getSettings();
+        final raw = settings?['target_slapen']?.toString();
+        if (raw != null && raw.contains(':')) {
+          final parts = raw.split(':');
+          initial = TimeOfDay(
+            hour: int.tryParse(parts[0]) ?? 23,
+            minute: int.tryParse(parts[1]) ?? 0,
+          );
+        }
+      } catch (e) {
+        AppLogger.error('MorningCheckIn: doelbedtijd laden mislukt', error: e);
+      }
     }
     if (!mounted) return;
     final picked = await showTimePicker(
@@ -316,23 +329,21 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
       //    opstaantijd + wakker-minuten van nu. Merge-preserving!
       if (_bedTimeYesterday != null) {
         await db.insertSleepLog(_formattedToday, _bedTimeYesterday!, wakeStr, _awakeMinutes);
-        // Was de bedtijd in de ochtend als terugvaloptie ingevuld? Vul dan ook
-        // de avondrij van gisteren aan, zodat die dag alsnog een bedtijd heeft.
+        // Werk ook bij als er al een (geplande) bedtijd stond: in de ochtend
+        // weet je de werkelijke tijd — die kan later zijn dan wat je om 18:30
+        // invulde. Merge-preserving: alleen bed_time van gisteren wijzigen.
         try {
           final ref = DateTime.tryParse(_formattedToday) ?? DateTime.now();
           final g = ref.subtract(const Duration(days: 1));
           final gisterKey =
               '${g.year}-${g.month.toString().padLeft(2, '0')}-${g.day.toString().padLeft(2, '0')}';
           final gisterLog = await db.getDailyLog(gisterKey);
-          if (gisterLog == null ||
-              (gisterLog['bed_time']?.toString().trim().isEmpty ?? true)) {
-            final merged = gisterLog != null
-                ? Map<String, dynamic>.from(gisterLog)
-                : <String, dynamic>{};
-            merged['date'] = gisterKey;
-            merged['bed_time'] = _bedTimeYesterday!;
-            await db.upsertDailyLog(merged);
-          }
+          final merged = gisterLog != null
+              ? Map<String, dynamic>.from(gisterLog)
+              : <String, dynamic>{};
+          merged['date'] = gisterKey;
+          merged['bed_time'] = _bedTimeYesterday!;
+          await db.upsertDailyLog(merged);
         } catch (e) {
           AppLogger.error('MorningCheckIn: bedtijd gisteren bijwerken mislukt', error: e);
         }
@@ -755,12 +766,30 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
                         ),
                       ),
-                      if (_bedTimeYesterday == null)
-                        TextButton.icon(
+                      const SizedBox(height: 4),
+                      Semantics(
+                        button: true,
+                        label: _bedTimeYesterday != null
+                            ? l10n.bedtijdAanpassen
+                            : l10n.ochtendBedtijdGisterenInvullen,
+                        child: ActionChip(
+                          avatar: Icon(
+                            _bedTimeYesterday != null
+                                ? Icons.edit_outlined
+                                : Icons.bedtime_outlined,
+                            size: 17,
+                          ),
+                          label: Text(
+                            _bedTimeYesterday ??
+                                l10n.ochtendBedtijdGisterenInvullen,
+                          ),
+                          tooltip: _bedTimeYesterday != null
+                              ? l10n.bedtijdAanpassen
+                              : null,
                           onPressed: _pickBedTimeYesterday,
-                          icon: const Icon(Icons.bedtime_outlined, size: 18),
-                          label: Text(l10n.ochtendBedtijdGisterenInvullen),
+                          visualDensity: VisualDensity.compact,
                         ),
+                      ),
                     ],
                   ),
                 ),
