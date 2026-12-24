@@ -6,6 +6,7 @@ import '../service_locator.dart';
 import '../widgets/datum_navigator.dart';
 import '../utils/logger.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/owned_controllers.dart';
 import '../generated/l10n/app_localizations.dart';
 
 class WeightScreen extends StatefulWidget {
@@ -74,7 +75,9 @@ class _WeightScreenState extends State<WeightScreen> {
 
       final result = await showDialog<Map<String, dynamic>>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => OwnedControllers(
+          controllers: [weightController, notesController],
+          child: AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Text(AppLocalizations.of(context).gewichtBewerkenVoor(DateFormat('d MMM yyyy').format(_selectedDate))),
           content: Column(
@@ -139,6 +142,7 @@ class _WeightScreenState extends State<WeightScreen> {
             ),
           ],
         ),
+        ),
       );
 
       if (result != null) {
@@ -167,7 +171,9 @@ class _WeightScreenState extends State<WeightScreen> {
 
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => OwnedControllers(
+        controllers: [weightController, notesController],
+        child: AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(AppLocalizations.of(context).gewichtToevoegenVoor(DateFormat('d MMM yyyy').format(_selectedDate))),
         content: Column(
@@ -233,6 +239,7 @@ class _WeightScreenState extends State<WeightScreen> {
             child: Text(AppLocalizations.of(context).opslaan, style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
           ),
         ],
+      ),
       ),
     );
 

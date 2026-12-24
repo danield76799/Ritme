@@ -8,6 +8,7 @@ import '../utils/adherentie_dagen.dart';
 import '../widgets/datum_navigator.dart';
 import '../widgets/adherentie_heatmap.dart';
 import '../widgets/prn_week_bars.dart';
+import '../widgets/owned_controllers.dart';
 import '../utils/logger.dart';
 import '../services/notification_helper.dart';
 import '../services/med_duplicaten.dart';
@@ -330,7 +331,9 @@ class _MedicationScreenState extends State<MedicationScreen> {
       context: context,
       builder: (context) {
         final cs = Theme.of(context).colorScheme;
-        return AlertDialog(
+        return OwnedControllers(
+          controllers: [controller],
+          child: AlertDialog(
           title: Text('$medName — dosering'),
           content: TextField(
             controller: controller,
@@ -348,6 +351,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
               child: Text(AppLocalizations.of(context).opslaan),
             ),
           ],
+        ),
         );
       },
     );
@@ -500,13 +504,20 @@ class _MedicationScreenState extends State<MedicationScreen> {
     bool zoNodig = _isZoNodig(config);
     final wasZoNodig = zoNodig;
 
+    final nameController = TextEditingController(text: name);
+    final dosageController = TextEditingController(
+      text: dosage > 0 ? dosage.toString() : '',
+    );
+
     await showDialog(
       context: context,
       builder: (context) {
         final cs = Theme.of(context).colorScheme;
         final textColor = cs.onSurface;
         final labelColor = cs.onSurfaceVariant;
-        return StatefulBuilder(
+        return OwnedControllers(
+          controllers: [nameController, dosageController],
+          child: StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog.adaptive(
               title: Text(AppLocalizations.of(context).medicatieWijzigen),
@@ -517,7 +528,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
-                      controller: TextEditingController(text: name),
+                      controller: nameController,
                       style: TextStyle(color: textColor),
                       decoration: InputDecoration(
                         labelText: AppLocalizations.of(context).naamBijvLithium,
@@ -543,7 +554,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
                       children: [
                         Expanded(
                           child: TextField(
-                            controller: TextEditingController(text: dosage > 0 ? dosage.toString() : ''),
+                            controller: dosageController,
                             style: TextStyle(color: textColor),
                             decoration: InputDecoration(
                               labelText: AppLocalizations.of(context).dosering,
@@ -626,6 +637,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
               ],
             );
           },
+          ),
         );
       },
     );

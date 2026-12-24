@@ -64,35 +64,20 @@ void main() async {
     // Alle locales laden (de app volgt de systeemtaal) en Intl dezelfde
     // taal laten gebruiken, anders tonen DateFormat-aanroepen zonder
     // expliciete locale Engelse maandnamen in een Nederlandse app.
-    await initializeDateFormatting();
     final systeemLocale = WidgetsBinding.instance.platformDispatcher.locale;
     Intl.defaultLocale = systeemLocale.toLanguageTag();
-    await initDatabase();
+
+    await Future.wait([
+      initializeDateFormatting(),
+      initDatabase(),
+      if (!kIsWeb) NotificationHelper.instance.initialize(),
+    ]);
+
+    runApp(const RitmeApp());
 
     if (!kIsWeb) {
-      await NotificationHelper.instance.initialize();
-      await BootService.initialize();
-      final permissionsOk = await NotificationHelper.instance.ensurePermissions();
-      await NotificationHelper.instance.openBatteryOptimizationSettings();
-      final rescheduled = await NotificationHelper.instance.rescheduleAllMedicationReminders();
-      AppLogger.info('Startup reschedule completed: $rescheduled medication reminders scheduled (exactAlarm=$permissionsOk)');
-      // Automatische backup als het gekozen interval verstreken is.
-      // Fire-and-forget: een mislukte backup mag de opstart nooit breken.
-      BackupService.maybeAutoBackup().then((gemaakt) {
-        if (gemaakt) {
-          AppLogger.info('Startup: automatische backup gemaakt');
-          NotificationHelper.instance.rescheduleBackupReminder();
-        }
-      });
-      final recovered = await BootService.rescheduleIfEmpty();
-      if (recovered > 0) AppLogger.info('Recovered $recovered reminders after empty pending queue');
-      await WidgetService.initialize();
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        try { await WorkManagerService.initialize(); } catch (e, stackTrace) { AppLogger.error('WorkManager initialization failed (non-fatal)', error: e, stackTrace: stackTrace); }
-      });
+      _runPostStartupTasks();
     }
-
-    runApp(const ErrorBoundary(child: RitmeApp()));
   } catch (e, stack) {
     AppLogger.error('Fatal startup error', error: e, stackTrace: stack);
     runApp(
@@ -117,61 +102,48 @@ void main() async {
   }
 }
 
-class ErrorBoundary extends StatefulWidget {
-  final Widget child;
-
-  const ErrorBoundary({super.key, required this.child});
-
-  @override
-  State<ErrorBoundary> createState() => _ErrorBoundaryState();
-}
-
-class _ErrorBoundaryState extends State<ErrorBoundary> {
-  FlutterErrorDetails? _error;
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_error != null) {
-      return MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 64),
-                const SizedBox(height: 16),
-                Text(
-                  AppLocalizations.of(context).erIsIetsMisgegaan,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _error!.exception.toString(),
-                  style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      _error = null;
-                    });
-                  },
-                  child: Text(AppLocalizations.of(context).opnieuwProberen),
-                ),
-              ],
-            ),
-          ),
-        ),
+/// Voert niet-blokkerende opstarttaken (herinneringen, boot-herstel, backup,
+/// widget en WorkManager) uit nádat het eerste frame is getekend.
+Future<void> _runPostStartupTasks() async {
+  try {
+    await BootService.initialize();
+    final permissionsOk = await NotificationHelper.instance.ensurePermissions();
+    await NotificationHelper.instance.openBatteryOptimizationSettings();
+    final rescheduled =
+        await NotificationHelper.instance.rescheduleAllMedicationReminders();
+    AppLogger.info(
+      'Startup reschedule completed: $rescheduled medication reminders scheduled (exactAlarm=$permissionsOk)',
+    );
+    // Automatische backup als het gekozen interval verstreken is.
+    // Fire-and-forget: een mislukte backup mag de opstart nooit breken.
+    BackupService.maybeAutoBackup().then((gemaakt) {
+      if (gemaakt) {
+        AppLogger.info('Startup: automatische backup gemaakt');
+        NotificationHelper.instance.rescheduleBackupReminder();
+      }
+    }).catchError((Object e, StackTrace stackTrace) {
+      AppLogger.error('Startup auto-backup failed', error: e, stackTrace: stackTrace);
+    });
+    final recovered = await BootService.rescheduleIfEmpty();
+    if (recovered > 0) {
+      AppLogger.info('Recovered $recovered reminders after empty pending queue');
+    }
+    await WidgetService.initialize();
+    try {
+      await WorkManagerService.initialize();
+    } catch (e, stackTrace) {
+      AppLogger.error(
+        'WorkManager initialization failed (non-fatal)',
+        error: e,
+        stackTrace: stackTrace,
       );
     }
-
-    return widget.child;
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Post-startup tasks failed (non-fatal)',
+      error: e,
+      stackTrace: stackTrace,
+    );
   }
 }
 

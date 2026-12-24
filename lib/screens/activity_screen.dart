@@ -921,7 +921,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
 }
 
 
-class _AwakeTimePicker extends StatelessWidget {
+class _AwakeTimePicker extends StatefulWidget {
   final int initialMinutes;
   final Function(int) onChanged;
 
@@ -931,12 +931,33 @@ class _AwakeTimePicker extends StatelessWidget {
   });
 
   @override
+  State<_AwakeTimePicker> createState() => _AwakeTimePickerState();
+}
+
+class _AwakeTimePickerState extends State<_AwakeTimePicker> {
+  late final FixedExtentScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = FixedExtentScrollController(
+      initialItem: (widget.initialMinutes ~/ 15).clamp(0, 16),
+    );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return CupertinoPicker(
       itemExtent: 40,
-      scrollController: FixedExtentScrollController(initialItem: initialMinutes ~/ 15),
+      scrollController: _scrollController,
       onSelectedItemChanged: (index) {
-        onChanged(index * 15);
+        widget.onChanged(index * 15);
       },
       backgroundColor: Theme.of(context).colorScheme.surface,
       children: List.generate(17, (index) {

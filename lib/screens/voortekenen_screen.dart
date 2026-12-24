@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../service_locator.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/owned_controllers.dart';
 import '../generated/l10n/app_localizations.dart';
 
 class VoortekenenScreen extends StatefulWidget {
@@ -414,7 +415,9 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
     final controller = TextEditingController(text: _todaysNotes[cid] ?? '');
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => OwnedControllers(
+        controllers: [controller],
+        child: AlertDialog(
         title: Text(AppLocalizations.of(context).opmerking(signName), style: const TextStyle(fontSize: 16)),
         content: TextField(
           controller: controller,
@@ -440,6 +443,7 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
             child: Text(AppLocalizations.of(context).opslaan, style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
           ),
         ],
+      ),
       ),
     );
   }

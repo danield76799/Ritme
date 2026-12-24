@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:hive/hive.dart';
 import '../utils/logger.dart';
 import '../utils/hive_repair.dart';
+import '../utils/security_helper.dart';
 import 'database_repository.dart';
 
 class HiveDatabaseHelper implements DatabaseRepository {
@@ -88,26 +89,20 @@ class HiveDatabaseHelper implements DatabaseRepository {
   static Future<void> init() async {
     if (Hive.isBoxOpen(_settingsBox)) return; // Already initialized
     recoveredBoxes.clear();
-    for (final box in _alleBoxes) {
-      await _openBoxVeilig(box);
-    }
-    // Seed default prodromal checklist if empty
+    await Future.wait(_alleBoxes.map(_openBoxVeilig));
     final h = HiveDatabaseHelper.instance;
+    // Seed default prodromal checklist if empty
     await h._seedProdromalChecklistIfEmpty();
     // Normaliseer medicatie-sleutels (string -> int), vóór de migraties
-    final hNorm = HiveDatabaseHelper.instance;
-    await hNorm.normaliseerMedicationConfigSleutels();
+    await h.normaliseerMedicationConfigSleutels();
     // Migreer oude p_scores (eenmalig)
-    final h2 = HiveDatabaseHelper.instance;
-    await h2.migrateOldPScores();
+    await h.migrateOldPScores();
     // Ruim de dubbele slaaprijen op die de oude insertSleepLog opstapelde
     // (eenmalig; laat per datum één rij staan).
-    final h3 = HiveDatabaseHelper.instance;
-    await h3.migrateDubbeleSlaaprijen();
+    await h.migrateDubbeleSlaaprijen();
     // Voeg dubbele medicatie-configs samen (zelfde naam → één rij op de
     // oudste id), zodat intake-rijen weer aan precies één config hangen.
-    final h4 = HiveDatabaseHelper.instance;
-    await h4.migrateDubbeleMedicatieConfigs();
+    await h.migrateDubbeleMedicatieConfigs();
   }
 
   Box get _settings => Hive.box(_settingsBox);
@@ -320,12 +315,13 @@ class HiveDatabaseHelper implements DatabaseRepository {
 
   @override
   Future<bool> updatePin(String pin) async {
+    final hashed = SecurityHelper.hashPin(pin);
     final existing = await getSettings();
     if (existing != null) {
-      existing['password_hash'] = pin.toString();
+      existing['password_hash'] = hashed;
       await _settings.put('user', existing);
     } else {
-      await _settings.put('user', {'id': 'user', 'username': 'user', 'password_hash': pin.toString()});
+      await _settings.put('user', {'id': 'user', 'username': 'user', 'password_hash': hashed});
     }
     return true;
   }
@@ -333,9 +329,29 @@ class HiveDatabaseHelper implements DatabaseRepository {
   @override
   Future<Map<String, dynamic>?> validateLoginPin(String pin) async {
     final settings = await getSettings();
-    if (settings != null && settings['password_hash'] == pin) {
+    final stored = settings?['password_hash']?.toString();
+    if (settings == null || stored == null || stored.isEmpty) {
+      return null;
+    }
+
+    if (SecurityHelper.verifyPin(pin, stored)) {
+      if (!SecurityHelper.isModernHash(stored)) {
+        // Legacy SHA-256 hash stil opwaarderen naar PBKDF2-HMAC-SHA256.
+        settings['password_hash'] = SecurityHelper.hashPin(pin);
+        await _settings.put('user', settings);
+      }
       return settings;
     }
+
+    // Backwards compatibility: oudere versies sloegen de PIN in platte tekst op.
+    // Na succesvolle login wordt deze direct gehasht met een unieke salt.
+    if (!SecurityHelper.isModernHash(stored) &&
+        SecurityHelper.constantTimeEquals(stored, pin)) {
+      settings['password_hash'] = SecurityHelper.hashPin(pin);
+      await _settings.put('user', settings);
+      return settings;
+    }
+
     return null;
   }
 
