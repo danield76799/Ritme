@@ -18,6 +18,7 @@ import 'screens/activity_screen.dart';
 import 'screens/appointments_screen.dart';
 import 'screens/crisisplan_screen.dart';
 import 'screens/help_screen.dart';
+import 'screens/login_screen.dart';
 import 'screens/medication_schedule_screen.dart';
 import 'screens/medication_screen.dart';
 import 'screens/dagboek_screen.dart';
@@ -40,6 +41,7 @@ import 'pages/splash_screen.dart' show SplashScreenWrapper;
 import 'service_locator.dart';
 import 'theme/app_theme.dart';
 import 'utils/logger.dart';
+import 'utils/pin_lockout.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -153,13 +155,58 @@ class RitmeApp extends StatefulWidget {
   RitmeAppState createState() => RitmeAppState();
 }
 
-class RitmeAppState extends State<RitmeApp> {
+class RitmeAppState extends State<RitmeApp> with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   ThemeMode themeMode = ThemeMode.system;
+  DateTime? _pausedAt;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadThemeMode();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _pausedAt ??= DateTime.now();
+    } else if (state == AppLifecycleState.resumed) {
+      final pausedAt = _pausedAt;
+      _pausedAt = null;
+      if (AppLockGuard.shouldLockOnResume(
+        pausedAt: pausedAt,
+        now: DateTime.now(),
+        unlocked: AppLockGuard.isUnlocked,
+        lockScreenVisible: AppLockGuard.isLockScreenVisible,
+      )) {
+        _lockApp();
+      }
+    }
+  }
+
+  Future<void> _lockApp() async {
+    try {
+      final hasPin = await db.hasPinSet();
+      if (!hasPin || !mounted || AppLockGuard.isLockScreenVisible) return;
+      final nav = _navigatorKey.currentState;
+      if (nav == null) return;
+      AppLockGuard.isUnlocked = false;
+      AppLockGuard.isLockScreenVisible = true;
+      await nav.push(
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(unlockOnly: true),
+        ),
+      );
+    } catch (e, stack) {
+      AppLogger.error('Inactiviteitsvergrendeling mislukt', error: e, stackTrace: stack);
+    }
   }
 
   Future<void> _loadThemeMode() async {
@@ -175,6 +222,7 @@ class RitmeAppState extends State<RitmeApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Ritme - SRT Tracker',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,

@@ -936,6 +936,12 @@
   },
   "pdfReportGeneratedBy": "Dit rapport is gegenereerd door Ritme — een app voor bipolaire stoornissen.",
   "backupTestGelukt": "Test: automatische backup gemaakt!",
+  "pinTeVeelPogingen": "Te veel foute pogingen. Probeer het over {seconds} seconden opnieuw.",
+  "@pinTeVeelPogingen": {
+    "placeholders": {
+      "seconds": {}
+    }
+  },
   "backupTestNietGemaakt": "Test: geen backup gemaakt (interval nog niet verstreken)",
   "backupTestFout": "Testfout: {error}",
   "@backupTestFout": {
