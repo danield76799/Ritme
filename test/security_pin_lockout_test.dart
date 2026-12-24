@@ -237,5 +237,12 @@ void main() {
         isFalse,
       );
     });
+
+    test('Android MainActivity zet FLAG_SECURE voor schermprivacy', () {
+      final kt = File(
+        'android/app/src/main/kotlin/com/ritme/ritme/v2/MainActivity.kt',
+      ).readAsStringSync();
+      expect(kt.contains('WindowManager.LayoutParams.FLAG_SECURE'), isTrue);
+    });
   });
 }

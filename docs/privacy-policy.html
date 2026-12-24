@@ -46,77 +46,79 @@
 <body>
     <div class="container">
         <h1>Privacy Policy - Ritme</h1>
-        <p class="date">Laatst bijgewerkt: 23 mei 2026</p>
+        <p class="date">Laatst bijgewerkt: 24 december 2026</p>
 
         <div class="highlight">
-            <strong>Samenvatting:</strong> Ritme slaat alle gegevens lokaal op je apparaat op. We verzamelen, delen of verkopen geen persoonlijke data. Jouw privacy is onze prioriteit.
+            <strong>Samenvatting:</strong> Ritme slaat alle gegevens uitsluitend lokaal op je apparaat op. We verzamelen, delen of verkopen geen persoonlijke data. Jouw privacy staat voorop.
         </div>
 
-        <h2>1. Gegevens die we verzamelen</h2>
-        <p>Ritme verzamelt de volgende gegevens, die <strong>uitsluitend lokaal</strong> op je apparaat worden opgeslagen:</p>
+        <h2>1. Gegevens die je in de app opslaat</h2>
+        <p>Ritme slaat de volgende gegevens <strong>uitsluitend lokaal</strong> op je apparaat op:</p>
         <ul>
-            <li><strong>Stemmingsscores</strong> - Dagelijkse stemming op schaal -5 tot +5</li>
-            <li><strong>Slaapgegevens</strong> - Bedtijd, opstaantijd, wakker geweest minuten</li>
-            <li><strong>Sociale ritme activiteiten</strong> - Tijden van dagelijkse activiteiten</li>
-            <li><strong>Medicatiegegevens</strong> - Medicatie naam, dosering, tijden</li>
+            <li><strong>Stemming &amp; stemmingsvragenlijst</strong> - Dagelijkse stemmingsscores en check-in antwoorden</li>
+            <li><strong>Slaapgegevens</strong> - Bedtijd, opstaantijd, slaapduur en wakker gelegen minuten</li>
+            <li><strong>Sociale ritme activiteiten</strong> - Tijden en regelmaat van dagelijkse activiteiten</li>
+            <li><strong>Medicatiegegevens</strong> - Medicatie naam, dosering, schema's en inname-historie</li>
+            <li><strong>Dagboeknotities</strong> - Persoonlijke notities en reflecties per dag</li>
+            <li><strong>Voortekenen &amp; episoden</strong> - Signaleringslijst, voortekenen-logs en episoderegistraties</li>
+            <li><strong>Crisisplan</strong> - Persoonlijke afspraken, contactpersonen en actiestappen</li>
             <li><strong>Gewichtslogboek</strong> - Gewichtsmetingen en datums</li>
-            <li><strong>Afspraken</strong> - Medische afspraken en locaties</li>
-            <li><strong>Life events</strong> - Belangrijke gebeurtenissen die je zelf invoert</li>
+            <li><strong>Afspraken &amp; life events</strong> - Medische afspraken en belangrijke gebeurtenissen</li>
         </ul>
 
-        <h2>2. Hoe we gegevens gebruiken</h2>
-        <p>Alle gegevens worden uitsluitend gebruikt voor:</p>
+        <h2>2. Hoe deze gegevens worden gebruikt</h2>
+        <p>Alle gegevens worden uitsluitend lokaal op je apparaat gebruikt voor:</p>
         <ul>
-            <li>Het tonen van statistieken en trends in de app</li>
-            <li>Het berekenen van je SRT (Social Rhythm Therapy) score</li>
-            <li>Het genereren van persoonlijke inzichten</li>
-            <li>Het sturen van herinneringen voor medicatie (optioneel)</li>
+            <li>Het tonen van je dashboard, maandkalender, statistieken en trends</li>
+            <li>Het berekenen van je SRT (Social Rhythm Therapy) score en signaleringswaarschuwingen</li>
+            <li>Het opstellen van rapportages (tekst of PDF) die je zelf kunt delen met je behandelaar</li>
+            <li>Het sturen van lokale herinneringen voor medicatie, check-ins en afspraken</li>
         </ul>
 
         <h2>3. Lokale opslag</h2>
-        <p>Alle gegevens worden opgeslagen in een <strong>lokale SQLite database</strong> op je apparaat. Er wordt niets naar externe servers gestuurd.</p>
-        
+        <p>Alle gegevens worden opgeslagen in een <strong>lokale Hive-database</strong> op je apparaat. Er worden geen gegevens naar externe servers verstuurd.</p>
+
         <div class="highlight">
-            <strong>Belangrijk:</strong> Je gegevens verlaten nooit je apparaat, tenzij je zelf kiest voor een export of backup.
+            <strong>Belangrijk:</strong> Je gegevens verlaten nooit je apparaat, tenzij je zelf kiest voor een backup, export of PDF-rapport om te delen.
         </div>
 
-        <h2>4. Data export</h2>
-        <p>Je kunt je gegevens exporteren als JSON-bestand voor:</p>
+        <h2>4. Backups en data-export</h2>
+        <p>Je kunt je gegevens handmatig of automatisch lokaal back-uppen (bijvoorbeeld naar een zelfgekozen map op je apparaat) of exporteren voor:</p>
         <ul>
-            <li>Persoonlijke backup</li>
-            <li>Delen met je behandelaar</li>
-            <li>Overzetten naar een ander apparaat</li>
+            <li>Persoonlijke backup en herstel bij toestelwissel</li>
+            <li>Delen van een rapport met je behandelaar</li>
         </ul>
-        <p>Deze export gebeurt onder jouw controle en verantwoordelijkheid.</p>
+        <p>Je PIN-code en beveiligingsinstellingen worden <strong>nooit</strong> meegenomen in backups. Het bewaren en delen van geëxporteerde bestanden gebeurt onder jouw eigen controle en verantwoordelijkheid.</p>
 
         <h2>5. Beveiliging</h2>
-        <p>We nemen de volgende beveiligingsmaatregelen:</p>
+        <p>Ritme bevat de volgende beveiligingsmaatregelen:</p>
         <ul>
-            <li><strong>Optionele PIN-bescherming</strong> - Beveilig de app met een pincode</li>
-            <li><strong>Biometrische authenticatie</strong> - Vingerafdruk of gezichtsherkenning (indien beschikbaar)</li>
-            <li><strong>Lokale opslag</strong> - Gegevens blijven op je apparaat</li>
+            <li><strong>PIN-beveiliging met PBKDF2-hashing</strong> - Je PIN wordt gehasht opgeslagen met een unieke willekeurige salt (nooit in platte tekst)</li>
+            <li><strong>Biometrische authenticatie</strong> - Vingerafdruk of gezichtsherkenning (indien ondersteund door je toestel)</li>
+            <li><strong>Beveiliging tegen gokpogingen</strong> - Oplopende wachttijd na herhaalde foute PIN-pogingen</li>
+            <li><strong>Automatische hervergrendeling</strong> - De app vergrendelt automatisch opnieuw na 5 minuten op de achtergrond</li>
+            <li><strong>Schermprivacy op Android</strong> - Inhoud wordt verborgen in het recent-apps-overzicht en beschermd tegen onbedoelde schermopnames (<code>FLAG_SECURE</code>)</li>
         </ul>
 
         <h2>6. Derde partijen</h2>
         <p>We delen geen gegevens met derde partijen. De app gebruikt geen:</p>
         <ul>
-            <li>Analytics diensten</li>
-            <li>Advertentie netwerken</li>
-            <li>Cloud opslag</li>
-            <li>Social media integratie</li>
+            <li>Analytics- of trackingdiensten</li>
+            <li>Advertentienetwerken</li>
+            <li>Externe cloudopslag</li>
+            <li>Social media integraties</li>
         </ul>
 
         <h2>7. Je rechten</h2>
         <p>Je hebt volledige controle over je gegevens:</p>
         <ul>
-            <li><strong>Inzien</strong> - Alle gegevens zijn zichtbaar in de app</li>
-            <li><strong>Wijzigen</strong> - Je kunt gegevens aanpassen of verwijderen</li>
-            <li><strong>Exporteren</strong> - Exporteer je data als JSON</li>
-            <li><strong>Verwijderen</strong> - Verwijder de app om alle data te wissen</li>
+            <li><strong>Inzien &amp; wijzigen</strong> - Alle gegevens zijn direct in de app in te zien en aan te passen</li>
+            <li><strong>Exporteren</strong> - Exporteer al je data als backup of genereer een PDF-rapport</li>
+            <li><strong>Verwijderen</strong> - Wis alle gegevens direct in de app via Reset of door de app te verwijderen</li>
         </ul>
 
         <h2>8. Wijzigingen in privacy policy</h2>
-        <p>We kunnen deze privacy policy bijwerken. Wijzigingen worden aangekondigd in de app en op deze pagina.</p>
+        <p>We kunnen deze privacy policy bijwerken wanneer nieuwe functies of beveiligingsmaatregelen worden toegevoegd. De actuele versie staat altijd op deze pagina.</p>
 
         <h2>9. Contact</h2>
         <p>Voor vragen over privacy:</p>
@@ -126,7 +128,7 @@
         </ul>
 
         <div class="highlight">
-            <strong>Disclaimer:</strong> Ritme is een hulpmiddel voor persoonlijk gebruik en is geen vervanging voor professionele medische hulp. Raadpleeg altijd je behandelaar bij gezondheidsvragen.
+            <strong>Disclaimer:</strong> Ritme is een hulpmiddel voor persoonlijk gebruik en is geen vervanging voor professionele medische hulp. Raadpleeg altijd je behandelaar bij gezondheidsvragen of in een crisissituatie.
         </div>
 
         <p style="margin-top: 40px; text-align: center; color: #666;">
