@@ -15,6 +15,7 @@ import 'package:saf/saf.dart';
 
 import '../database/database_repository.dart';
 import '../service_locator.dart' show db;
+import '../utils/logger.dart';
 
 class BackupMapService {
   // Zelfde reden als BackupService: via de locator (Hive op Android),
@@ -95,7 +96,13 @@ class BackupMapService {
       debugPrint('BackupMapService: schrijven mislukt, map gewist - $e');
       try {
         await wisBackupMap();
-      } catch (_) {}
+      } catch (wisError, stack) {
+        AppLogger.warning(
+          'Backupmap wissen na schrijffout mislukt',
+          error: wisError,
+          stackTrace: stack,
+        );
+      }
       return false;
     }
   }
@@ -123,7 +130,13 @@ class BackupMapService {
       for (final oud in autos.take(autos.length - behoud)) {
         try {
           await _saf.delete(oud.uri);
-        } catch (_) {}
+        } catch (delError, stack) {
+          AppLogger.warning(
+            'Oude SAF-backup verwijderen mislukt (${oud.name})',
+            error: delError,
+            stackTrace: stack,
+          );
+        }
       }
       debugPrint(
           'BackupMapService: ${autos.length - behoud} oude weekbestanden opgeruimd');

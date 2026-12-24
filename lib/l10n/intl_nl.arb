@@ -1069,5 +1069,14 @@
   "bedtijdOpgeslagen": "Bedtijd opgeslagen: {tijd}",
   "bedtijdOpslaanMislukt": "Bedtijd opslaan mislukt",
   "ochtendBedtijdGisterenOnbekend": "Bedtijd van gisteren is nog onbekend",
-  "ochtendBedtijdGisterenInvullen": "Bedtijd gisteren invullen"
+  "ochtendBedtijdGisterenInvullen": "Bedtijd gisteren invullen",
+  "backupWachtwoordTitel": "Back-up beveiligen (optioneel)",
+  "backupWachtwoordUitleg": "Kies een wachtwoord om deze back-up te versleutelen, of laat het veld leeg voor een gewone back-up. Onthoud dit wachtwoord goed: zonder wachtwoord kan de back-up niet worden hersteld.",
+  "backupWachtwoordLabel": "Wachtwoord (optioneel)",
+  "backupWachtwoordHerhaalLabel": "Herhaal wachtwoord",
+  "backupWachtwoordMismatch": "De wachtwoorden komen niet overeen",
+  "backupWachtwoordInvoerenTitel": "Versleutelde back-up",
+  "backupWachtwoordInvoerenUitleg": "Deze back-up is beveiligd met een wachtwoord. Voer het wachtwoord in om te herstellen.",
+  "backupWachtwoordOnjuist": "Onjuist back-upwachtwoord",
+  "backupOntgrendelen": "Ontgrendelen"
 }

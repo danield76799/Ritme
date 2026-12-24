@@ -1079,5 +1079,14 @@
   "bedtijdOpgeslagen": "Bedtime saved: {tijd}",
   "bedtijdOpslaanMislukt": "Could not save bedtime",
   "ochtendBedtijdGisterenOnbekend": "Yesterday's bedtime is not known yet",
-  "ochtendBedtijdGisterenInvullen": "Enter yesterday's bedtime"
+  "ochtendBedtijdGisterenInvullen": "Enter yesterday's bedtime",
+  "backupWachtwoordTitel": "Protect backup (optional)",
+  "backupWachtwoordUitleg": "Choose a password to encrypt this backup, or leave blank for a regular backup. Remember this password: without it, the backup cannot be restored.",
+  "backupWachtwoordLabel": "Password (optional)",
+  "backupWachtwoordHerhaalLabel": "Confirm password",
+  "backupWachtwoordMismatch": "Passwords do not match",
+  "backupWachtwoordInvoerenTitel": "Encrypted backup",
+  "backupWachtwoordInvoerenUitleg": "This backup is password-protected. Enter the password to restore.",
+  "backupWachtwoordOnjuist": "Incorrect backup password",
+  "backupOntgrendelen": "Unlock"
 }

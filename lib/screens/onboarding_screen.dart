@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
 import '../theme/app_theme.dart';
+import '../utils/logger.dart';
 import '../generated/l10n/app_localizations.dart';
 import 'login_screen.dart';
 
@@ -19,7 +20,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (Hive.isBoxOpen('settings')) {
         await Hive.box('settings').put('onboarding_done', true);
       }
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.warning(
+        'Onboarding-status opslaan mislukt',
+        error: e,
+        stackTrace: stack,
+      );
+    }
     if (!mounted) return;
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
   }

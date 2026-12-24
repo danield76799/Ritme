@@ -82,9 +82,9 @@ class AppLogger {
     _writeLine('INFO', message);
   }
 
-  static void warning(String message, {String? tag, Object? error}) {
-    developer.log(message, name: tag ?? _name, level: 900, error: error);
-    _writeLine('WARN', message, error: error);
+  static void warning(String message, {String? tag, Object? error, StackTrace? stackTrace}) {
+    developer.log(message, name: tag ?? _name, level: 900, error: error, stackTrace: stackTrace);
+    _writeLine('WARN', message, error: error, stackTrace: stackTrace);
   }
 
   static void error(String message, {String? tag, Object? error, StackTrace? stackTrace}) {

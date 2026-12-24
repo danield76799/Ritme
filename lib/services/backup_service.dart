@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../database/database_repository.dart';
 import '../service_locator.dart' show db;
 import 'backup_map_service.dart';
+import '../utils/backup_crypto.dart';
 import '../utils/logger.dart';
 import '../utils/security_helper.dart';
 
@@ -140,6 +141,22 @@ class BackupService {
     return export;
   }
 
+  /// Codeert een backup-map naar bytes: standaard gzip-gecomprimeerde JSON,
+  /// of (wanneer [password] niet leeg is) een AES-256-CBC + HMAC-SHA256
+  /// versleutelde JSON-envelop rondom die gecomprimeerde JSON.
+  static Uint8List encodeBackupBytes(
+    Map<String, dynamic> data, {
+    String? password,
+  }) {
+    final jsonString = jsonEncode(data);
+    final zipped = Uint8List.fromList(GZipCodec().encode(utf8.encode(jsonString)));
+    if (password != null && password.isNotEmpty) {
+      final envelope = BackupCrypto.encrypt(zipped, password);
+      return Uint8List.fromList(utf8.encode(jsonEncode(envelope)));
+    }
+    return zipped;
+  }
+
   /// Save backup to Downloads folder (direct, no share sheet)
   ///
   /// Bij [auto] bepaalt de gekozen FREQUENTIE de bestandsnaam: 'dagelijks' en
@@ -150,10 +167,9 @@ class BackupService {
   /// de frequentie. Koos je 'dagelijks', dan schreef elke dag naar hetzelfde
   /// weekbestand en overschreef de vorige — je zag één bestand per week en de
   /// geschiedenis van maandag was weg zodra dinsdag draaide.
-  static Future<String> saveLocalBackup({bool auto = false, String? freq}) async {
+  static Future<String> saveLocalBackup({bool auto = false, String? freq, String? password}) async {
     final data = await exportAllData();
-    final jsonString = jsonEncode(data);
-    final zipped = Uint8List.fromList(GZipCodec().encode(utf8.encode(jsonString)));
+    final payload = encodeBackupBytes(data, password: password);
 
     final gekozenFreq = freq ?? await huidigeFrequentie();
     final bestandsnaam = auto
@@ -167,7 +183,7 @@ class BackupService {
     // terugval faalde de automatische backup bij ELKE opstart stil (09-2026).
     // Eerst de SAF-map: die schrijft via ContentResolver, niet via File.
     if (await BackupMapService.schrijf(
-        bestandsnaam, zipped)) {
+        bestandsnaam, payload)) {
       if (auto) {
         await BackupMapService.ruimOp(behoud: autoBackupBehoudVoor(gekozenFreq));
       }
@@ -198,7 +214,7 @@ class BackupService {
     for (final dir in pogingen) {
       try {
         final file = File('${dir.path}/$bestandsnaam');
-        await file.writeAsBytes(zipped, flush: true);
+        await file.writeAsBytes(payload, flush: true);
         gelukt = file;
         break;
       } catch (e) {
@@ -225,12 +241,11 @@ class BackupService {
   }
 
   /// Share backup via email or other apps
-  static Future<void> shareBackup() async {
+  static Future<void> shareBackup({String? password}) async {
     final data = await exportAllData();
     await markeerBackupGemaakt();
-    final jsonString = jsonEncode(data);
-    final zipped = Uint8List.fromList(GZipCodec().encode(utf8.encode(jsonString)));
-    debugPrint('BackupService: share zip bytes ${zipped.length}');
+    final payload = encodeBackupBytes(data, password: password);
+    debugPrint('BackupService: share payload bytes ${payload.length}');
     String filePath;
     try {
       final dir = await getExternalStorageDirectory();
@@ -238,7 +253,7 @@ class BackupService {
         final downloadsPath = dir.path.replaceAll('/Android/data/com.danield.ritme/files', '/Download');
         final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
         final file = File('$downloadsPath/ritme_backup_$timestamp.json');
-        await file.writeAsBytes(zipped, flush: true);
+        await file.writeAsBytes(payload, flush: true);
         filePath = file.path;
       } else {
         throw Exception('No external storage');
@@ -248,7 +263,7 @@ class BackupService {
       final dir = await getApplicationDocumentsDirectory();
       final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-');
       final file = File('${dir.path}/ritme_backup_$timestamp.json');
-      await file.writeAsBytes(zipped, flush: true);
+      await file.writeAsBytes(payload, flush: true);
       filePath = file.path;
     }
     
@@ -491,15 +506,47 @@ class BackupService {
   }
 
   /// Restore from local file
-  static Future<List<String>> restoreFromFile(String filePath) async {
-    final data = await _readBackupJson(filePath);
+  static Future<List<String>> restoreFromFile(
+    String filePath, {
+    String? password,
+  }) async {
+    final data = await _readBackupJson(filePath, password: password);
     return restoreFromData(data);
   }
 
-  /// Leest een backupbestand, decomprimeert indien nodig en valideert de
-  /// structuur. Geeft de JSON-map terug, of gooit een duidelijke fout die de
-  /// UI netjes kan tonen (in plaats van een raw `FormatException`).
-  static Future<Map<String, dynamic>> _readBackupJson(String filePath) async {
+  /// Controleert of een backupbestand met een wachtwoord is versleuteld.
+  static Future<bool> isBackupFileEncrypted(String filePath) async {
+    try {
+      final file = File(filePath);
+      if (!await file.exists()) return false;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) return false;
+      final jsonString =
+          (bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b)
+              ? utf8.decode(GZipCodec().decode(bytes))
+              : utf8.decode(bytes);
+      final decoded = jsonDecode(jsonString);
+      return BackupCrypto.isEncryptedEnvelope(decoded);
+    } catch (e) {
+      AppLogger.warning('Encryptiecheck op backupbestand mislukt', error: e);
+      return false;
+    }
+  }
+
+  static String _decodeMaybeGzipBytes(List<int> bytes) {
+    return (bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b)
+        ? utf8.decode(GZipCodec().decode(bytes))
+        : utf8.decode(bytes);
+  }
+
+  /// Leest een backupbestand, ontsleutelt/decomprimeert indien nodig en
+  /// valideert de structuur. Geeft de JSON-map terug, of gooit een duidelijke
+  /// fout (waaronder [BackupPasswordRequiredException] of
+  /// [BackupWrongPasswordException]) die de UI netjes kan tonen.
+  static Future<Map<String, dynamic>> _readBackupJson(
+    String filePath, {
+    String? password,
+  }) async {
     final file = File(filePath);
     if (!await file.exists()) throw Exception('File not found');
 
@@ -508,18 +555,35 @@ class BackupService {
 
     final String jsonString;
     try {
-      jsonString = (bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b)
-          ? utf8.decode(GZipCodec().decode(bytes))
-          : utf8.decode(bytes);
+      jsonString = _decodeMaybeGzipBytes(bytes);
     } catch (_) {
       throw Exception('Bestand kon niet worden gelezen');
     }
 
-    final Object? decoded;
+    Object? decoded;
     try {
       decoded = jsonDecode(jsonString);
     } catch (_) {
       throw Exception('Geen geldige JSON');
+    }
+
+    if (BackupCrypto.isEncryptedEnvelope(decoded)) {
+      final envelope = Map<String, dynamic>.from(decoded as Map);
+      if (password == null || password.isEmpty) {
+        throw const BackupPasswordRequiredException();
+      }
+      final decryptedBytes = BackupCrypto.decrypt(envelope, password);
+      final String innerJson;
+      try {
+        innerJson = _decodeMaybeGzipBytes(decryptedBytes);
+      } catch (_) {
+        throw Exception('Bestand kon niet worden gelezen');
+      }
+      try {
+        decoded = jsonDecode(innerJson);
+      } catch (_) {
+        throw Exception('Geen geldige JSON');
+      }
     }
 
     if (decoded is! Map<String, dynamic>) {
@@ -544,8 +608,11 @@ class BackupService {
   /// Leest en valideert een backupbestand en geeft een samenvatting terug
   /// zónder iets te herstellen. Zo kan de UI eerst laten zien wat er in het
   /// bestand zit (preview) vóór het daadwerkelijke herstel.
-  static Future<Map<String, dynamic>> inspectBackupFile(String filePath) async {
-    final data = await _readBackupJson(filePath);
+  static Future<Map<String, dynamic>> inspectBackupFile(
+    String filePath, {
+    String? password,
+  }) async {
+    final data = await _readBackupJson(filePath, password: password);
     final raw = data['data'];
     final d = (raw is Map<String, dynamic>) ? raw : const <String, dynamic>{};
     return <String, dynamic>{

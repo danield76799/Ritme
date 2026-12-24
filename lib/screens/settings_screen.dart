@@ -3,6 +3,7 @@ import 'dart:async';
 // import 'package:path/path.dart' as p;
 import '../theme/app_theme.dart';
 import '../service_locator.dart';
+import '../utils/backup_crypto.dart';
 import '../utils/logger.dart';
 import '../services/backup_service.dart';
 import '../services/backup_map_service.dart';
@@ -459,8 +460,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildActionButton(
                     AppLocalizations.of(context).backupMaken,
           () async {
+            final gekozenWachtwoord = await _vraagOptioneelBackupWachtwoord();
+            if (gekozenWachtwoord == null || !mounted) return;
             try {
-              final backupPath = await BackupService.saveLocalBackup();
+              final backupPath = await BackupService.saveLocalBackup(
+                password: gekozenWachtwoord.isEmpty ? null : gekozenWachtwoord,
+              );
               // Backup is nu vers: schuif de herinnering op.
               // ignore: unawaited_futures
               NotificationHelper.instance.rescheduleBackupReminder();
@@ -524,6 +529,143 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Vraagt optioneel een wachtwoord om de handmatige back-up te versleutelen.
+  /// Geeft `null` terug bij annuleren, `''` voor een gewone (onversleutelde)
+  /// back-up, of het gekozen wachtwoord.
+  Future<String?> _vraagOptioneelBackupWachtwoord() async {
+    final l10n = AppLocalizations.of(context);
+    final pwController = TextEditingController();
+    final confirmController = TextEditingController();
+    String? foutmelding;
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(l10n.backupWachtwoordTitel),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.backupWachtwoordUitleg),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: pwController,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.backupWachtwoordLabel,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) {
+                      if (foutmelding != null) {
+                        setDialogState(() => foutmelding = null);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: confirmController,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.backupWachtwoordHerhaalLabel,
+                      border: const OutlineInputBorder(),
+                      errorText: foutmelding,
+                    ),
+                    onChanged: (_) {
+                      if (foutmelding != null) {
+                        setDialogState(() => foutmelding = null);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(null),
+                child: Text(l10n.annuleren),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final pw = pwController.text;
+                  final confirm = confirmController.text;
+                  if (pw.isNotEmpty && pw != confirm) {
+                    setDialogState(
+                      () => foutmelding = l10n.backupWachtwoordMismatch,
+                    );
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(pw);
+                },
+                child: Text(l10n.backupMaken),
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      pwController.dispose();
+      confirmController.dispose();
+    }
+  }
+
+  /// Vraagt het wachtwoord van een versleuteld backupbestand.
+  /// Geeft `null` terug bij annuleren.
+  Future<String?> _vraagBackupWachtwoordVoorHerstel({
+    String? foutmelding,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final pwController = TextEditingController();
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.backupWachtwoordInvoerenTitel),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.backupWachtwoordInvoerenUitleg),
+              const SizedBox(height: 16),
+              TextField(
+                controller: pwController,
+                obscureText: true,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: l10n.backupWachtwoordLabel,
+                  border: const OutlineInputBorder(),
+                  errorText: foutmelding,
+                ),
+                onSubmitted: (value) {
+                  if (value.isNotEmpty) {
+                    Navigator.of(dialogContext).pop(value);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(null),
+              child: Text(l10n.annuleren),
+            ),
+            FilledButton(
+              onPressed: () {
+                final pw = pwController.text;
+                if (pw.isEmpty) return;
+                Navigator.of(dialogContext).pop(pw);
+              },
+              child: Text(l10n.backupOntgrendelen),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      pwController.dispose();
+    }
+  }
+
   /// Schakelt de tweewekelijkse backup-herinnering aan/uit.
   Future<void> _setBackupHerinnering(bool aan) async {
     try {
@@ -547,7 +689,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       try {
         final info = await PackageInfo.fromPlatform();
         versie = 'Ritme ${info.version}+${info.buildNumber}';
-      } catch (_) {}
+      } catch (e) {
+        AppLogger.warning('App-versie ophalen voor logboek mislukt', error: e);
+      }
       final log = await AppLogger.leesLog();
       await SharePlus.instance.share(
         ShareParams(text: '$versie — logboek\n\n$log', subject: 'Ritme logboek'),
@@ -571,20 +715,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final filePath = result.files.first.path;
     if (filePath == null) return;
 
-    final Map<String, dynamic> summary;
-    try {
-      summary = await BackupService.inspectBackupFile(filePath);
-    } catch (_) {
-      if (mounted) _showError(AppLocalizations.of(context).backupOngeldig);
-      return;
+    String? wachtwoord;
+    Map<String, dynamic>? summary;
+    final isEncrypted = await BackupService.isBackupFileEncrypted(filePath);
+    if (isEncrypted) {
+      String? foutmelding;
+      while (mounted) {
+        wachtwoord = await _vraagBackupWachtwoordVoorHerstel(
+          foutmelding: foutmelding,
+        );
+        if (wachtwoord == null || !mounted) return;
+        try {
+          summary = await BackupService.inspectBackupFile(
+            filePath,
+            password: wachtwoord,
+          );
+          break;
+        } on BackupWrongPasswordException {
+          if (!mounted) return;
+          foutmelding = AppLocalizations.of(context).backupWachtwoordOnjuist;
+        } catch (e, stack) {
+          AppLogger.warning('Versleutelde backup inspecteren mislukt',
+              error: e, stackTrace: stack);
+          if (mounted) _showError(AppLocalizations.of(context).backupOngeldig);
+          return;
+        }
+      }
+    } else {
+      try {
+        summary = await BackupService.inspectBackupFile(filePath);
+      } catch (e, stack) {
+        AppLogger.warning('Backup inspecteren mislukt',
+            error: e, stackTrace: stack);
+        if (mounted) _showError(AppLocalizations.of(context).backupOngeldig);
+        return;
+      }
     }
 
-    if (!mounted) return;
+    if (summary == null || !mounted) return;
     final bevestig = await _toonBackupVoorbeeld(summary);
     if (bevestig != true || !mounted) return;
 
     try {
-      final failures = await BackupService.restoreFromFile(filePath);
+      final failures = await BackupService.restoreFromFile(
+        filePath,
+        password: wachtwoord,
+      );
       if (mounted) {
         if (failures.isEmpty) {
           _showSuccess(AppLocalizations.of(context).backupSuccesvolHersteld);
@@ -593,7 +769,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
         _loadData();
       }
-    } catch (e) {
+    } catch (e, stack) {
+      AppLogger.error('Backup herstellen mislukt', error: e, stackTrace: stack);
       if (mounted) _showError(AppLocalizations.of(context).herstelError(e));
     }
   }

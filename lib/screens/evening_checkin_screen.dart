@@ -180,7 +180,13 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
         final raw = existing['q4_slaapbehoefte'];
         q4 = raw is num ? raw.toDouble() : double.tryParse(raw?.toString() ?? '') ?? 0;
       }
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.warning(
+        'Bestaande slaapbehoefte-score laden mislukt',
+        error: e,
+        stackTrace: stack,
+      );
+    }
 
     final result = MoodAssessmentScorer.compute(
       q1: _q1!,
