@@ -107,4 +107,106 @@ void main() {
     final logs = await db.getDailyLogs();
     expect(logs.length, 1);
   });
+
+  test('alle 15 Hive-boxes overleven export -> wis -> restore incl. int-sleutels', () async {
+    final db = HiveDatabaseHelper.instance;
+
+    final crisisId = await db.insertCrisisPlanSection({
+      'section': 'waarschuwing',
+      'content': 'Minder dan 5 uur slaap',
+      'sort_order': 1,
+    });
+    final checklistId = await db.insertProdromalSign({
+      'category': 'manie',
+      'sign': 'Sneller praten',
+      'sort_order': 1,
+      'enabled': 1,
+    });
+    await db.insertProdromalLog({
+      'date': '2026-11-10',
+      'checklist_id': checklistId,
+      'present': 1,
+      'severity': 2,
+    });
+    final episodeId = await db.insertEpisode({
+      'episode_type': 'hypomanie',
+      'start_date': '2026-11-01',
+      'severity': 2,
+    });
+    await db.upsertMoodAssessment({
+      'date': '2026-11-10',
+      'q1': 2,
+      'q2': 1,
+      'q3': 1,
+      'q4': 2,
+      'q5': 1,
+    });
+    final medId = await db.insertMedicationConfig('Lithium', '400', 'mg');
+    await db.insertMedicationSchedule(medId, '21:00', '1,2,3,4,5,6,7');
+    final apptId = await db.insertMedicalAppointment({
+      'title': 'Controle',
+      'appointment_date': '2026-12-01',
+      'appointment_time': '10:00',
+    });
+
+    final backup = await BackupService.exportAllData();
+    final exportedData = Map<String, dynamic>.from(backup['data'] as Map);
+    for (final naam in [
+      'crisis_plan',
+      'prodromal_checklist',
+      'prodromal_logs',
+      'episode_logs',
+      'mood_assessment',
+      'medication_schedule',
+      'medical_appointments',
+    ]) {
+      expect(exportedData.containsKey(naam), isTrue,
+          reason: 'box $naam moet in de backup zitten');
+    }
+
+    await db.clearAllData();
+    expect(await db.getCrisisPlan(), isEmpty);
+    expect(await db.getProdromalChecklist(), isEmpty);
+    expect(await db.getEpisodes(), isEmpty);
+    expect(await db.getMoodAssessment('2026-11-10'), isNull);
+
+    final failures = await BackupService.restoreFromData(backup);
+    expect(failures, isEmpty, reason: 'secties mislukt: $failures');
+
+    expect((await db.getCrisisPlan()).length, 1);
+    expect((await db.getProdromalChecklist()).length, 1);
+    expect((await db.getProdromalLogs('2026-11-10')).length, 1);
+    expect((await db.getEpisodes()).length, 1);
+    expect((await db.getMoodAssessment('2026-11-10'))?['q4'], 2);
+
+    // Int-sleutels moeten direct na restore bruikbaar zijn voor update/delete.
+    expect(await db.endEpisode(episodeId, '2026-11-12'), 1);
+    expect((await db.getEpisodes()).single['end_date'], '2026-11-12');
+    await db.deleteCrisisPlanSection(crisisId);
+    expect(await db.getCrisisPlan(), isEmpty);
+    await db.deleteMedicalAppointment(apptId);
+    expect(await db.getMedicalAppointments(), isEmpty);
+  });
+
+  test('clearAllData wist alle 15 Hive-boxes zonder uitzondering', () async {
+    final db = HiveDatabaseHelper.instance;
+    for (final naam in HiveDatabaseHelper.alleBoxNamen) {
+      await Hive.box(naam).put('test_key', {'box': naam});
+      expect(Hive.box(naam).isNotEmpty, isTrue);
+    }
+
+    await db.clearAllData();
+
+    for (final naam in HiveDatabaseHelper.alleBoxNamen) {
+      expect(Hive.box(naam).isEmpty, isTrue,
+          reason: 'clearAllData() moet ook box "$naam" legen');
+    }
+  });
+
+  test('maybeAutoBackup met force=true doet niets als frequentie op uit staat', () async {
+    final db = HiveDatabaseHelper.instance;
+    await db.updateSettingsMap({BackupService.autoBackupFreqKey: BackupService.freqUit});
+    final made = await BackupService.maybeAutoBackup(force: true);
+    expect(made, isFalse);
+  });
 }
