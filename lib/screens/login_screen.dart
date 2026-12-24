@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,11 +9,17 @@ import 'package:permission_handler/permission_handler.dart';
 import '../service_locator.dart';
 import '../theme/app_theme.dart';
 import '../utils/logger.dart';
+import '../utils/pin_lockout.dart';
 import 'dashboard_screen.dart';
 import '../generated/l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  /// Wanneer `true` wordt dit scherm over een actieve sessie gelegd na
+  /// inactiviteit; bij ontgrendelen wordt het scherm weer weggepopt zodat
+  /// open invoervelden en schermen eronder behouden blijven.
+  final bool unlockOnly;
+
+  const LoginScreen({super.key, this.unlockOnly = false});
 
   /// Tijdelijke toegangspin voor Play Store review. Later verwijderen.
   static const String playStoreReviewPin = '424242';
@@ -31,16 +39,91 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = true;
   bool _biometricAvailable = false;
   bool _biometricEnabled = false;
+  Timer? _lockoutTimer;
+  Duration _lockoutRemaining = Duration.zero;
 
   @override
   void initState() {
     super.initState();
+    AppLockGuard.isLockScreenVisible = true;
     _checkSetup();
+  }
+
+  void _startLockoutTimer(Duration remaining) {
+    _lockoutTimer?.cancel();
+    if (remaining <= Duration.zero) {
+      if (mounted) {
+        setState(() {
+          _lockoutRemaining = Duration.zero;
+        });
+      }
+      return;
+    }
+    final endTime = DateTime.now().add(remaining);
+    setState(() {
+      _lockoutRemaining = remaining;
+      _errorMessage = AppLocalizations.of(context)
+          .pinTeVeelPogingen(remaining.inSeconds.clamp(1, 9999));
+    });
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final left = endTime.difference(DateTime.now());
+      if (left <= Duration.zero) {
+        timer.cancel();
+        setState(() {
+          _lockoutRemaining = Duration.zero;
+          _errorMessage = '';
+        });
+      } else {
+        setState(() {
+          _lockoutRemaining = left;
+          _errorMessage = AppLocalizations.of(context)
+              .pinTeVeelPogingen(left.inSeconds.clamp(1, 9999));
+        });
+      }
+    });
+  }
+
+  Future<void> _clearLockoutState() async {
+    _lockoutTimer?.cancel();
+    _lockoutRemaining = Duration.zero;
+    try {
+      final settings = await db.getSettings();
+      if (settings != null &&
+          (settings.containsKey(PinLockout.failedAttemptsKey) ||
+              settings.containsKey(PinLockout.lockedUntilKey))) {
+        final cleaned = Map<String, dynamic>.from(settings)
+          ..remove(PinLockout.failedAttemptsKey)
+          ..remove(PinLockout.lockedUntilKey);
+        await db.updateSettingsMap(cleaned);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _completeUnlock() async {
+    await _clearLockoutState();
+    AppLockGuard.isUnlocked = true;
+    AppLockGuard.isLockScreenVisible = false;
+    if (!mounted) return;
+    if (widget.unlockOnly && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      );
+    }
   }
 
   Future<void> _checkSetup() async {
     try {
       final pinSet = await db.hasPinSet();
+      final currentSettings = await db.getSettings();
+      final existingLockout =
+          PinLockout.remainingLockout(currentSettings, DateTime.now());
       
       // Check biometrie (alleen op mobile)
       if (!kIsWeb) {
@@ -58,7 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
               // zijn na een herinstallatie terwijl de gebruiker biometrie eerder
               // wél had ingeschakeld.
               try {
-                final settings = await db.getSettings();
+                final settings = currentSettings ?? await db.getSettings();
                 final stored = settings?['biometric_enabled']?.toString();
                 _biometricEnabled = stored == '1' || stored == 'true';
                 if (_biometricEnabled) {
@@ -75,10 +158,14 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       }
       
+      if (!mounted) return;
       setState(() {
         _isFirstTime = !pinSet;
         _isLoading = false;
       });
+      if (existingLockout > Duration.zero) {
+        _startLockoutTimer(existingLockout);
+      }
       
       // Probeer biometrische login als beschikbaar (alleen als er al een PIN is ingesteld).
       // Wacht tot de eerste frame is gerenderd zodat de native prompt betrouwbaar opent.
@@ -92,6 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     } catch (e) {
       AppLogger.error('Failed to check setup', error: e);
+      if (!mounted) return;
       setState(() {
         _errorMessage = AppLocalizations.of(context).konAppNietInitialiseren;
         _isLoading = false;
@@ -124,10 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
           return false;
         }
         if (navigateOnSuccess) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const DashboardScreen()),
-          );
+          await _completeUnlock();
         }
       } else if (!didAuthenticate && mounted) {
         // Biometrie geannuleerd of mislukt. Toon PIN-fallback bericht zodat
@@ -195,10 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (pin == LoginScreen.playStoreReviewPin) {
         final pinSet = await db.hasPinSet();
         if (!pinSet && mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const DashboardScreen()),
-          );
+          await _completeUnlock();
         } else if (mounted) {
           setState(() {
             _errorMessage = AppLocalizations.of(context).ongeldigePin;
@@ -207,21 +289,38 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      final now = DateTime.now();
+      final settings = await db.getSettings();
+      final remaining = PinLockout.remainingLockout(settings, now);
+      if (remaining > Duration.zero) {
+        if (mounted) _startLockoutTimer(remaining);
+        return;
+      }
+
       final isValid = await db.validateLoginPin(pin);
       if (isValid != null) {
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const DashboardScreen()),
-          );
-        }
+        await _completeUnlock();
       } else {
-        setState(() {
-          _errorMessage = AppLocalizations.of(context).ongeldigePin;
-        });
+        final failure = PinLockout.computeFailure(settings, now);
+        final updated = Map<String, dynamic>.from(settings ?? {});
+        updated[PinLockout.failedAttemptsKey] = failure.attempts;
+        if (failure.lockedUntil != null) {
+          updated[PinLockout.lockedUntilKey] =
+              failure.lockedUntil!.toIso8601String();
+        }
+        await db.updateSettingsMap(updated);
+        if (!mounted) return;
+        if (failure.lockoutDuration > Duration.zero) {
+          _startLockoutTimer(failure.lockoutDuration);
+        } else {
+          setState(() {
+            _errorMessage = AppLocalizations.of(context).ongeldigePin;
+          });
+        }
       }
     } catch (e, stackTrace) {
       AppLogger.error('Login error', error: e, stackTrace: stackTrace);
+      if (!mounted) return;
       setState(() {
         _errorMessage = AppLocalizations.of(context).inloggenMisluktProbeer;
       });
@@ -338,36 +437,30 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).notificaties),
+      builder: (dialogContext) => AlertDialog(
+        title: Text(AppLocalizations.of(dialogContext).notificaties),
         content: Text(
-          AppLocalizations.of(context).notificatiesOntvangenVraag,
+          AppLocalizations.of(dialogContext).notificatiesOntvangenVraag,
         ),
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context);
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const DashboardScreen()),
-              );
+              Navigator.pop(dialogContext);
+              _completeUnlock();
             },
-            child: Text(AppLocalizations.of(context).neeBedankt),
+            child: Text(AppLocalizations.of(dialogContext).neeBedankt),
           ),
           ElevatedButton(
             onPressed: () async {
               // Request notification permission
               await Permission.notification.request();
-              if (mounted && context.mounted) {
-                Navigator.pop(context);
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => DashboardScreen()),
-                );
+              if (mounted && dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+                await _completeUnlock();
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
-            child: Text(AppLocalizations.of(context).jaInschakelen, style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.primary),
+            child: Text(AppLocalizations.of(dialogContext).jaInschakelen, style: TextStyle(color: Theme.of(dialogContext).colorScheme.onPrimary)),
           ),
         ],
       ),
@@ -451,8 +544,10 @@ class _LoginScreenState extends State<LoginScreen> {
             backgroundColor: AppTheme.success,
           ),
         );
+        _lockoutTimer?.cancel();
         setState(() {
           _isFirstTime = true;
+          _lockoutRemaining = Duration.zero;
           _pinController.clear();
           _errorMessage = '';
         });
@@ -472,13 +567,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _lockoutTimer?.cancel();
+    AppLockGuard.isLockScreenVisible = false;
     _pinController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final isLockedOut = _lockoutRemaining > Duration.zero;
+    return PopScope(
+      canPop: !widget.unlockOnly,
+      child: Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: _isLoading
           ? Container(
@@ -640,7 +740,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     borderRadius: BorderRadius.circular(AppTheme.smallRadius),
                                   ),
                                 ),
-                                onPressed: _login,
+                                onPressed: isLockedOut ? null : _login,
                                 child: Text(
                                   _isFirstTime
                                       ? AppLocalizations.of(context).pinInstellen
@@ -676,6 +776,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             ),
+      ),
     );
   }
 }

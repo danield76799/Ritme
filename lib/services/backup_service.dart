@@ -9,6 +9,7 @@ import '../database/database_repository.dart';
 import '../service_locator.dart' show db;
 import 'backup_map_service.dart';
 import '../utils/logger.dart';
+import '../utils/security_helper.dart';
 
 class BackupService {
   // Via de locator, nooit rechtstreeks naar een losse database-implementatie:
@@ -47,12 +48,13 @@ class BackupService {
       debugPrint('BackupService: error exporting SQLite SRM activities - $e');
     }
 
-    // Export SQLite settings (username, sleep times, etc.)
+    // Export SQLite settings (username, sleep times, etc.) — zonder PIN/lockout
     try {
       final settings = await _db.getSettings();
       if (settings != null && settings.isNotEmpty) {
-        export['data']['sqlite_settings'] = settings;
-        debugPrint('BackupService: exported settings from SQLite: $settings');
+        final safeSettings = SecurityHelper.stripSensitiveSettings(settings);
+        export['data']['sqlite_settings'] = safeSettings;
+        debugPrint('BackupService: exported settings from SQLite');
       }
     } catch (e) {
       debugPrint('BackupService: error exporting SQLite settings - $e');
@@ -117,7 +119,13 @@ class BackupService {
         for (final key in box.keys) {
           final value = box.get(key);
           if (value != null) {
-            boxData[key.toString()] = value;
+            if (boxName == 'settings' && value is Map) {
+              boxData[key.toString()] = SecurityHelper.stripSensitiveSettings(
+                Map<String, dynamic>.from(value),
+              );
+            } else {
+              boxData[key.toString()] = value;
+            }
           }
         }
         if (boxData.isNotEmpty) {
@@ -265,12 +273,40 @@ class BackupService {
     if (raw is! Map) throw Exception('Invalid backup format');
     final boxesData = Map<String, dynamic>.from(raw);
 
-    // Restore SQLite settings first (username, sleep times, etc.)
+    // Snapshot lokale PIN- en biometrie-instellingen vóórdat sqlite_settings
+    // of Hive settings worden overschreven.
+    Map<String, dynamic>? preservedLocalAuth;
+    if (Hive.isBoxOpen('settings')) {
+      final rawLocal = Hive.box('settings').get('user');
+      if (rawLocal is Map) {
+        preservedLocalAuth = <String, dynamic>{};
+        for (final key in SecurityHelper.sensitiveSettingsKeys) {
+          if (rawLocal[key] != null) {
+            preservedLocalAuth[key] = rawLocal[key];
+          }
+        }
+        if (rawLocal['biometric_enabled'] != null) {
+          preservedLocalAuth['biometric_enabled'] = rawLocal['biometric_enabled'];
+        }
+      }
+    }
+
+    // Restore SQLite settings first (username, sleep times, etc.) — zonder PIN/lockout
     if (boxesData.containsKey('sqlite_settings')) {
       try {
-        final settingsData = boxesData['sqlite_settings'] as Map<String, dynamic>;
+        final settingsData = SecurityHelper.stripSensitiveSettings(
+          Map<String, dynamic>.from(boxesData['sqlite_settings'] as Map),
+        );
+        if (preservedLocalAuth != null) {
+          for (final entry in preservedLocalAuth.entries) {
+            if (entry.key != 'biometric_enabled' ||
+                !settingsData.containsKey('biometric_enabled')) {
+              settingsData[entry.key] = entry.value;
+            }
+          }
+        }
         await _db.updateSettingsMap(settingsData);
-        debugPrint('BackupService: restored SQLite settings: $settingsData');
+        debugPrint('BackupService: restored SQLite settings');
       } catch (e) {
         debugPrint('BackupService: error restoring SQLite settings - $e');
         failures.add('settings');
@@ -402,9 +438,6 @@ class BackupService {
         final staged = <dynamic, dynamic>{};
         for (final item in boxData.entries) {
           final value = item.value;
-          if (value is! Map) {
-            throw FormatException('rij geen map in $boxName: ${value.runtimeType}');
-          }
           final intKey = int.tryParse(item.key);
           final restoredKey = (intKey != null &&
                   intKey >= 0 &&
@@ -412,9 +445,39 @@ class BackupService {
                   intKey.toString() == item.key)
               ? intKey
               : item.key;
-          staged[restoredKey] = Map<String, dynamic>.from(value);
+
+          if (boxName == 'settings' && value is! Map) {
+            // In settings staan ook primitieve vlaggen zoals onboarding_done
+            // en migratie-markers; die mogen blijven bestaan.
+            staged[restoredKey] = value;
+            continue;
+          }
+          if (value is! Map) {
+            throw FormatException('rij geen map in $boxName: ${value.runtimeType}');
+          }
+          final mapValue = Map<String, dynamic>.from(value);
+          staged[restoredKey] = boxName == 'settings'
+              ? SecurityHelper.stripSensitiveSettings(mapValue)
+              : mapValue;
         }
         final box = Hive.box(boxName);
+        if (boxName == 'settings' &&
+            preservedLocalAuth != null &&
+            preservedLocalAuth.isNotEmpty) {
+          // Behoud de lokale PIN-hash en biometrie-vlag van dit toestel zodat
+          // een backup-restore nooit de huidige vergrendeling wist of een
+          // oude platte-tekst PIN uit een oudere backup terugzet.
+          final restoredUser = staged['user'] is Map
+              ? Map<String, dynamic>.from(staged['user'] as Map)
+              : <String, dynamic>{'id': 'user', 'username': 'user'};
+          for (final entry in preservedLocalAuth.entries) {
+            if (entry.key != 'biometric_enabled' ||
+                !restoredUser.containsKey('biometric_enabled')) {
+              restoredUser[entry.key] = entry.value;
+            }
+          }
+          staged['user'] = restoredUser;
+        }
         await box.clear();
         await box.putAll(staged);
         debugPrint('BackupService: restored box $boxName');

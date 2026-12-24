@@ -12,6 +12,7 @@ import '../services/notification_helper.dart';
 import '../services/bipolar_alert_service.dart';
 import '../utils/datum_sleutel.dart';
 import '../utils/logger.dart';
+import '../utils/pin_lockout.dart';
 import '../widgets/weekly_mood_chart.dart';
 import '../widgets/weekly_sleep_chart.dart';
 import '../widgets/metric_card_shell.dart';
@@ -479,6 +480,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _logout() async {
+    AppLockGuard.isUnlocked = false;
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const LoginScreen()),

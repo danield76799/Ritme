@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:hive/hive.dart';
 import '../utils/logger.dart';
 import '../utils/hive_repair.dart';
+import '../utils/security_helper.dart';
 import 'database_repository.dart';
 
 class HiveDatabaseHelper implements DatabaseRepository {
@@ -318,17 +319,22 @@ class HiveDatabaseHelper implements DatabaseRepository {
   @override
   Future<bool> hasPinSet() async {
     final settings = await getSettings();
-    return settings != null && settings['password_hash'] != null;
+    final stored = settings?['password_hash']?.toString();
+    return stored != null && stored.isNotEmpty;
   }
 
   @override
   Future<bool> updatePin(String pin) async {
+    final hash = SecurityHelper.createPinHash(pin);
     final existing = await getSettings();
     if (existing != null) {
-      existing['password_hash'] = pin.toString();
-      await _settings.put('user', existing);
+      final updated = Map<String, dynamic>.from(existing);
+      updated['password_hash'] = hash;
+      updated.remove('pin_failed_attempts');
+      updated.remove('pin_locked_until');
+      await _settings.put('user', updated);
     } else {
-      await _settings.put('user', {'id': 'user', 'username': 'user', 'password_hash': pin.toString()});
+      await _settings.put('user', {'id': 'user', 'username': 'user', 'password_hash': hash});
     }
     return true;
   }
@@ -336,8 +342,22 @@ class HiveDatabaseHelper implements DatabaseRepository {
   @override
   Future<Map<String, dynamic>?> validateLoginPin(String pin) async {
     final settings = await getSettings();
-    if (settings != null && settings['password_hash'] == pin) {
-      return settings;
+    final stored = settings?['password_hash']?.toString();
+    if (settings == null || stored == null || stored.isEmpty) {
+      return null;
+    }
+
+    if (SecurityHelper.isHashedPin(stored)) {
+      return SecurityHelper.verifyPin(pin, stored) ? settings : null;
+    }
+
+    // Backwards-compatible migratie: oude installaties sloegen de PIN in
+    // platte tekst op. Bij een juiste login wordt direct gemigreerd naar PBKDF2.
+    if (SecurityHelper.constantTimeEquals(pin, stored)) {
+      final upgraded = Map<String, dynamic>.from(settings);
+      upgraded['password_hash'] = SecurityHelper.createPinHash(pin);
+      await _settings.put('user', upgraded);
+      return upgraded;
     }
     return null;
   }
@@ -824,8 +844,12 @@ class HiveDatabaseHelper implements DatabaseRepository {
       'tables': <String, dynamic>{},
     };
     
-    (result['tables'] as Map<String, dynamic>)['settings'] = _settings.toMap().values.map((e) {
-      final map = Map<String, dynamic>.from(e);
+    (result['tables'] as Map<String, dynamic>)['settings'] = _settings.toMap().values
+        .whereType<Map>()
+        .map((e) {
+      final map = SecurityHelper.stripSensitiveSettings(
+        Map<String, dynamic>.from(e),
+      );
       // Convert all values to strings for consistent export
       final cleanMap = <String, dynamic>{};
       map.forEach((key, value) {
