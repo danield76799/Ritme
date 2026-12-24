@@ -97,7 +97,7 @@ void main() {
 
     testWidgets('geen maxLines-beperking op de plan-tekst', (tester) async {
       const langPlan = 'Regel 1\nRegel 2\nRegel 3\nRegel 4\nRegel 5\nRegel 6';
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: Center(child: Text(langPlan))),
       ));
       final tekst = tester.widget<Text>(find.text(langPlan));

@@ -45,7 +45,7 @@ class _CustomTimePickerDialogState extends State<_CustomTimePickerDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: Container(
         width: 300,
-        padding: EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -69,7 +69,7 @@ class _CustomTimePickerDialogState extends State<_CustomTimePickerDialog> {
                   onChanged: (value) => setState(() => selectedHour = value),
                 ),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Text(
                     ':',
                     style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
@@ -95,7 +95,7 @@ class _CustomTimePickerDialogState extends State<_CustomTimePickerDialog> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     AppLocalizations.of(context).annuleer,
-                    style: TextStyle(color: Colors.grey, fontSize: 16),
+                    style: const TextStyle(color: Colors.grey, fontSize: 16),
                   ),
                 ),
                 ElevatedButton(
@@ -113,7 +113,7 @@ class _CustomTimePickerDialogState extends State<_CustomTimePickerDialog> {
                   ),
                   child: Text(
                     AppLocalizations.of(context).klaar,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -272,7 +272,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           backgroundColor: Colors.green[700],
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -357,13 +357,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.error_outline, size: 48, color: AppTheme.danger(context)),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(
             _errorMessage!,
             style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           ElevatedButton(
             onPressed: _loadData,
             child: Text(AppLocalizations.of(context).opnieuwProberen),
@@ -399,7 +399,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onSaved: (t) => _directOpslaan('target_opstaan', t)),
           _buildTimeField(AppLocalizations.of(context).slapen, 'target_slapen',
               onSaved: (t) => _directOpslaan('target_slapen', t)),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           _buildSectionHeader(AppLocalizations.of(context).dagelijkseDoelen),
           _buildTimeField(AppLocalizations.of(context).eersteContact, 'target_contact',
               onSaved: (t) => _directOpslaan('target_contact', t)),
@@ -407,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onSaved: (t) => _directOpslaan('target_werk', t)),
           _buildTimeField(AppLocalizations.of(context).avondeten, 'target_eten',
               onSaved: (t) => _directOpslaan('target_eten', t)),
-          SizedBox(height: 24),
+          const SizedBox(height: 24),
           _buildSectionHeader(AppLocalizations.of(context).weergave),
           _buildThemeSelector(),
           const SizedBox(height: 24),
@@ -711,8 +711,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
-    if (result == null || result.files.isEmpty) return;
-    final filePath = result.files.first.path;
+    if (result.isEmpty) return;
+    final filePath = result.first.path;
     if (filePath == null) return;
 
     String? wachtwoord;
@@ -1252,7 +1252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 12),
           SegmentedButton<ThemeMode>(
-            style: ButtonStyle(
+            style: const ButtonStyle(
               visualDensity: VisualDensity.comfortable,
             ),
             selected: {_themeMode},
@@ -1279,7 +1279,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildTextField(String label, TextEditingController controller,
       {ValueChanged<String>? onChanged, VoidCallback? onEditingAfgerond}) {
     return Container(
-      margin: EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
@@ -1288,7 +1288,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1306,7 +1306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           filled: true,
           fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
         style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 16),
       ),
@@ -1318,7 +1318,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final timeValue = _settings?[key]?.toString() ?? '--:--';
     
     return Container(
-      margin: EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
@@ -1327,7 +1327,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -1354,7 +1354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildActionButton(String label, VoidCallback onPressed) {
     return Container(
       width: double.infinity,
-      margin: EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 8),
       child: ElevatedButton.icon(
         onPressed: onPressed,
         icon: const Icon(Icons.arrow_forward_ios, size: 14),

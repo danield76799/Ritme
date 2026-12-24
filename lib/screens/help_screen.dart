@@ -187,7 +187,7 @@ class _HelpScreenState extends State<HelpScreen> {
             color: Theme.of(context).colorScheme.primary,
             size: 32,
           ),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(
             l10n.helpIntro,
             textAlign: TextAlign.center,
@@ -345,7 +345,7 @@ class _HelpScreenState extends State<HelpScreen> {
         child: Row(
           children: [
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: BorderRadius.circular(4),
@@ -359,7 +359,7 @@ class _HelpScreenState extends State<HelpScreen> {
                 ),
               ),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

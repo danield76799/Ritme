@@ -133,7 +133,9 @@ class _MedicationScreenState extends State<MedicationScreen> {
             int? schedId;
             if (rawSchedId is int) {
               schedId = rawSchedId;
-            } else if (rawSchedId is String) schedId = int.tryParse(rawSchedId);
+            } else if (rawSchedId is String) {
+              schedId = int.tryParse(rawSchedId);
+            }
             return schedId != null && schedId == configId;
           },
           orElse: () => {},
@@ -929,9 +931,9 @@ class _MedicationScreenState extends State<MedicationScreen> {
         elevation: 0,
         iconTheme: IconThemeData(color: Theme.of(context).colorScheme.onSurface),
         actions: [
-          IconButton(icon: Icon(Icons.add_rounded), tooltip: AppLocalizations.of(context).nieuweMedicatie, onPressed: _showAddMedicationDialog),
+          IconButton(icon: const Icon(Icons.add_rounded), tooltip: AppLocalizations.of(context).nieuweMedicatie, onPressed: _showAddMedicationDialog),
           IconButton(
-            icon: Icon(Icons.notifications_active_outlined),
+            icon: const Icon(Icons.notifications_active_outlined),
             tooltip: AppLocalizations.of(context).notificatiepermissiesControleren,
             onPressed: _checkNotificationPermissions,
           ),
@@ -982,7 +984,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
           const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: _loadData,
-            icon: Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh),
             label: Text(AppLocalizations.of(context).opnieuwProberen),
             style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
@@ -1013,7 +1015,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
           const SizedBox(height: 20),
           ElevatedButton.icon(
             onPressed: _showAddMedicationDialog,
-            icon: Icon(Icons.add_rounded),
+            icon: const Icon(Icons.add_rounded),
             label: Text(AppLocalizations.of(context).nieuweMedicatie),
           ),
         ],
@@ -1437,8 +1439,10 @@ class _MedicationScreenState extends State<MedicationScreen> {
     int? configId;
     if (rawId is int) {
       configId = rawId;
-    } else if (rawId is String) configId = int.tryParse(rawId);
-    if (configId == null) return SizedBox.shrink();
+    } else if (rawId is String) {
+      configId = int.tryParse(rawId);
+    }
+    if (configId == null) return const SizedBox.shrink();
     int count = _intakesForDay[configId] ?? 0;
     final zoNodig = _isZoNodig(config);
     String name = config['naam']?.toString() ?? AppLocalizations.of(context).onbekend;
@@ -1452,7 +1456,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      margin: EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: taken
             ? Theme.of(context).colorScheme.primary.withValues(alpha: isDark ? 0.16 : 0.08)

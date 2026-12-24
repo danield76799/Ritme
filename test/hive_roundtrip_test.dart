@@ -47,7 +47,6 @@ void main() {
 
     expect(mood, isNotNull, reason: 'stemming_hoog moet in de dagrij zitten (vinkje + statistiek)');
     expect(sleep, isNotNull, reason: 'sleep_hours moet in de dagrij staan (slaap-KPI)');
-    print('round-trip OK: mood=$mood, sleep=$sleep');
   });
 }
 

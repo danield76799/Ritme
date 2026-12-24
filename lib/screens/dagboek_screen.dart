@@ -470,7 +470,7 @@ class _DagboekScreenState extends State<DagboekScreen> {
             margin: const pw.EdgeInsets.only(bottom: 20),
             child: pw.Text(
               l10n.dagboekExportTitel,
-              style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
+              style: const pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
             ),
           ),
           footer: (pw.Context ctx) => pw.Container(
@@ -500,7 +500,7 @@ class _DagboekScreenState extends State<DagboekScreen> {
                   children: [
                     pw.Text(
                       _pdfDatum(dagboek['date'] as String? ?? '', taal),
-                      style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
+                      style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
                     ),
                     pw.SizedBox(height: 4),
                     pw.Text(

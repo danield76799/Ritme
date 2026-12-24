@@ -328,7 +328,7 @@ class _WeightScreenState extends State<WeightScreen> {
                         setState(() => _selectedDate = date);
                       },
                     ),
-                    SizedBox(height: 24),
+                    const SizedBox(height: 24),
 
                     // Grafiek
                     if (_weightLogs.length >= 2)
@@ -344,7 +344,7 @@ class _WeightScreenState extends State<WeightScreen> {
                         final stap = _gewichtAsStap(maxY - minY);
                         return Container(
                         height: 250,
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(16),
@@ -385,11 +385,11 @@ class _WeightScreenState extends State<WeightScreen> {
                                   ),
                                 ),
                               ),
-                              bottomTitles: AxisTitles(
+                              bottomTitles: const AxisTitles(
                                 sideTitles: SideTitles(showTitles: false),
                               ),
-                              rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                             ),
                             borderData: FlBorderData(show: false),
                             lineBarsData: [
@@ -398,7 +398,7 @@ class _WeightScreenState extends State<WeightScreen> {
                                 isCurved: true,
                                 color: Theme.of(context).colorScheme.primary,
                                 barWidth: 3,
-                                dotData: FlDotData(show: true),
+                                dotData: const FlDotData(show: true),
                                 belowBarData: BarAreaData(
                                   show: true,
                                   color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
@@ -429,7 +429,7 @@ class _WeightScreenState extends State<WeightScreen> {
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
-                        SizedBox(width: 12),
+                        const SizedBox(width: 12),
                         Text(
                           AppLocalizations.of(context).geschiedenis,
                           style: TextStyle(
@@ -451,7 +451,7 @@ class _WeightScreenState extends State<WeightScreen> {
                     else
                       ListView.builder(
                         shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
+                        physics: const NeverScrollableScrollPhysics(),
                         itemCount: _weightLogs.length,
                         itemBuilder: (context, index) {
                           // Show in reverse order (newest first)
@@ -462,7 +462,7 @@ class _WeightScreenState extends State<WeightScreen> {
                             direction: DismissDirection.endToStart,
                             background: Container(
                               alignment: Alignment.centerRight,
-                              padding: EdgeInsets.only(right: 20),
+                              padding: const EdgeInsets.only(right: 20),
                               // AppTheme.error (#D32F2F) geeft wit 4.98:1;
                               // Colors.red (#F44336) maar 3.36:1.
                               color: AppTheme.error,
@@ -470,8 +470,8 @@ class _WeightScreenState extends State<WeightScreen> {
                             ),
                             onDismissed: (_) => _deleteWeightLog(log['id']),
                             child: Container(
-                              margin: EdgeInsets.only(bottom: 8),
-                              padding: EdgeInsets.all(16),
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
                                 color: Theme.of(context).colorScheme.surface,
                                 borderRadius: BorderRadius.circular(16),
@@ -494,7 +494,7 @@ class _WeightScreenState extends State<WeightScreen> {
                                     ),
                                     child: Icon(Icons.monitor_weight, color: Theme.of(context).colorScheme.primary),
                                   ),
-                                  SizedBox(width: 16),
+                                  const SizedBox(width: 16),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -582,7 +582,7 @@ class _WeightScreenState extends State<WeightScreen> {
           BoxShadow(
             color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
             blurRadius: 12,
-            offset: Offset(0, 6),
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -611,9 +611,9 @@ class _WeightScreenState extends State<WeightScreen> {
             ],
           ),
           if (weightChange != null) ...[
-            SizedBox(height: 12),
+            const SizedBox(height: 12),
             Container(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(AppTheme.smallRadius),
@@ -626,7 +626,7 @@ class _WeightScreenState extends State<WeightScreen> {
                     color: Theme.of(context).colorScheme.surface,
                     size: 20,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     AppLocalizations.of(context).veranderingMetKg(
                         '${weightChange > 0 ? '+' : ''}${weightChange.toStringAsFixed(1)}'),
@@ -655,7 +655,7 @@ class _WeightScreenState extends State<WeightScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        SizedBox(height: 4),
+        const SizedBox(height: 4),
         Text(
           label,
           style: TextStyle(color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),

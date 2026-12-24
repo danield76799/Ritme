@@ -84,19 +84,19 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => Container(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)))),
-              SizedBox(height: 20),
-              Text(AppLocalizations.of(context).nieuweEpisode, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
+              Text(AppLocalizations.of(context).nieuweEpisode, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 20),
 
               // Type selector
               Wrap(
@@ -116,7 +116,7 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                   );
                 }).toList(),
               ),
-              SizedBox(height: 16),
+              const SizedBox(height: 16),
 
               // Start date
               TextField(
@@ -127,7 +127,7 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                   hintText: AppLocalizations.of(context).yyyyMmDd,
                 ),
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
 
               // Active toggle
               SwitchListTile(
@@ -158,7 +158,7 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                     foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
                   ),
-                  child: Text(AppLocalizations.of(context).toevoegen, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: Text(AppLocalizations.of(context).toevoegen, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
               ),
               const SizedBox(height: 20),
@@ -273,12 +273,12 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                 final color = _kleurVan(typeInfo, context);
 
                 return Card(
-                  margin: EdgeInsets.only(bottom: 10),
+                  margin: const EdgeInsets.only(bottom: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
                   child: ListTile(
-                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: Container(
-                      padding: EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: isActive ? 0.2 : 0.1),
                         shape: BoxShape.circle,
@@ -289,9 +289,9 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                       children: [
                         Text(typeInfo?['label'] as String? ?? type, style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
                         if (isActive) ...[
-                          SizedBox(width: 8),
+                          const SizedBox(width: 8),
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
                             child: Text(AppLocalizations.of(context).actiefLabel, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.bold)),
                           ),
@@ -318,7 +318,7 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
                           content: Text(AppLocalizations.of(context).dezeEpisodeDefinitiefVerwijderen),
                           actions: [
                             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(AppLocalizations.of(context).annuleren)),
-                            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context).verwijderen, style: TextStyle(color: Colors.red))),
+                            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(AppLocalizations.of(context).verwijderen, style: const TextStyle(color: Colors.red))),
                           ],
                         ),
                       );

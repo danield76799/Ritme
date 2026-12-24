@@ -216,7 +216,7 @@ void main() {
     // op 85% alpha. Beide uiteinden van de gradient moeten de norm halen.
     test('light: titel en datum op beide gradientuiteinden', () {
       final colors = AppTheme.brandGradient.colors;
-      final tekst = AppTheme.textCharcoal;
+      const tekst = AppTheme.textCharcoal;
       for (final bg in colors) {
         expect(contrast(tekst, bg), greaterThanOrEqualTo(4.5),
             reason: 'titel 28sp w800 is large text, maar 4.5 is veiliger');

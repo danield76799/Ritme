@@ -115,7 +115,7 @@ Future<String> generateMarkdown({
 }
 
 Map<String, dynamic> _log(DateTime d, {int stem = 0, double? slaap}) =>
-    {'date': _dateStr(d), 'stemming_hoog': stem, if (slaap != null) 'sleep_hours': slaap};
+    {'date': _dateStr(d), 'stemming_hoog': stem, 'sleep_hours': ?slaap};
 
 List<Map<String, dynamic>> _dailyMeds() => [
       {'id': 1, 'naam': 'Lithium', 'dosering': '1000', 'eenheid': 'mg'},

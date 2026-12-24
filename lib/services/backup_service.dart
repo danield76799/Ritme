@@ -3,9 +3,11 @@ import '../utils/notif_strings.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../database/database_repository.dart';
+import '../database/hive_database_helper.dart';
 import '../service_locator.dart' show db;
 import 'backup_map_service.dart';
 import '../utils/backup_crypto.dart';
@@ -19,97 +21,39 @@ class BackupService {
   // static final: db bestaat pas na initDatabase().
   static DatabaseRepository get _db => db;
 
-  /// Export all data - SQLite AND Hive
+  /// Fallback-versie wanneer PackageInfo niet beschikbaar is (bijv. in unit-tests).
+  static const String fallbackAppVersion = '1.5.0';
+
+  /// Haalt de echte app-versie op via PackageInfo, met veilige terugval.
+  static Future<String> resolveAppVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (info.version.isNotEmpty) {
+        return info.buildNumber.isNotEmpty
+            ? '${info.version}+${info.buildNumber}'
+            : info.version;
+      }
+    } catch (e) {
+      AppLogger.debug('PackageInfo niet beschikbaar voor backup-versie: $e');
+    }
+    return fallbackAppVersion;
+  }
+
+  /// Exporteert alle Hive-boxes (zonder gevoelige PIN-/lockoutvelden).
+  ///
+  /// De oude dubbele `sqlite_*`-secties worden niet meer geëxporteerd: alle
+  /// gegevens staan al volledig in de 15 Hive-boxes. Bij herstellen ondersteunt
+  /// [restoreFromData] nog wel oudere back-ups die wél `sqlite_*` bevatten.
   static Future<Map<String, dynamic>> exportAllData() async {
+    final appVersion = await resolveAppVersion();
     final export = <String, dynamic>{
       'schema_version': '2',
       'export_date': DateTime.now().toIso8601String(),
-      'app_version': '1.0.0',
-      'data': {},
+      'app_version': appVersion,
+      'data': <String, dynamic>{},
     };
 
-    // Export SQLite tables
-    try {
-      final dailyLogs = await _db.getDailyLogs();
-      if (dailyLogs.isNotEmpty) {
-        export['data']['sqlite_daily_logs'] = dailyLogs;
-        debugPrint('BackupService: exported ${dailyLogs.length} daily logs from SQLite');
-      }
-    } catch (e) {
-      debugPrint('BackupService: error exporting SQLite daily_logs - $e');
-    }
-
-    try {
-      final srmActivities = await _db.getSrmActivities('');
-      if (srmActivities.isNotEmpty) {
-        export['data']['sqlite_srm_activities'] = srmActivities;
-        debugPrint('BackupService: exported ${srmActivities.length} SRM activities from SQLite');
-      }
-    } catch (e) {
-      debugPrint('BackupService: error exporting SQLite SRM activities - $e');
-    }
-
-    // Export SQLite settings (username, sleep times, etc.) — zonder PIN/lockout
-    try {
-      final settings = await _db.getSettings();
-      if (settings != null && settings.isNotEmpty) {
-        final safeSettings = SecurityHelper.stripSensitiveSettings(settings);
-        export['data']['sqlite_settings'] = safeSettings;
-        debugPrint('BackupService: exported settings from SQLite');
-      }
-    } catch (e) {
-      debugPrint('BackupService: error exporting SQLite settings - $e');
-    }
-
-    // Export SQLite medication tables
-    try {
-      final medConfigs = await _db.getMedicationConfigsAll();
-      if (medConfigs.isNotEmpty) {
-        export['data']['sqlite_medication_config'] = medConfigs;
-        debugPrint('BackupService: exported ${medConfigs.length} medication configs from SQLite');
-      }
-    } catch (e) {
-      debugPrint('BackupService: error exporting SQLite medication_config - $e');
-    }
-    try {
-      final medSchedules = await _db.getMedicationSchedules();
-      if (medSchedules.isNotEmpty) {
-        export['data']['sqlite_medication_schedule'] = medSchedules;
-        debugPrint('BackupService: exported ${medSchedules.length} medication schedules from SQLite');
-      }
-    } catch (e) {
-      debugPrint('BackupService: error exporting SQLite medication_schedule - $e');
-    }
-    try {
-      final medIntakes = await _db.getMedicationIntakeRange('2000-01-01', '2099-12-31');
-      if (medIntakes.isNotEmpty) {
-        export['data']['sqlite_medication_intake'] = medIntakes;
-        debugPrint('BackupService: exported ${medIntakes.length} medication intakes from SQLite');
-      }
-    } catch (e) {
-      debugPrint('BackupService: error exporting SQLite medication_intake - $e');
-    }
-
-    // Export alle Hive-boxes (moet overeenkomen met HiveDatabaseHelper._alleBoxes)
-    final boxNames = [
-      'settings',
-      'daily_logs',
-      'srm_activities',
-      'medication_config',
-      'medication_intake',
-      'medication_schedule',
-      'life_events',
-      'weight_logs',
-      'medical_appointments',
-      'crisis_plan',
-      'prodromal_checklist',
-      'prodromal_logs',
-      'episode_logs',
-      'mood_assessment',
-      'daily_dagboek',
-    ];
-
-    for (final boxName in boxNames) {
+    for (final boxName in HiveDatabaseHelper.alleBoxNamen) {
       try {
         if (!Hive.isBoxOpen(boxName)) {
           debugPrint('BackupService: box $boxName not open, skipping');
@@ -605,6 +549,13 @@ class BackupService {
     return 0;
   }
 
+  /// Telt de elementen van [primair], of valt terug op [legacy] als [primair]
+  /// leeg is (voorkomt dubbeltellen bij oudere back-ups die beide bevatten).
+  static int _telOfFallback(Object? primair, Object? legacy) {
+    final p = _tel(primair);
+    return p > 0 ? p : _tel(legacy);
+  }
+
   /// Leest en valideert een backupbestand en geeft een samenvatting terug
   /// zónder iets te herstellen. Zo kan de UI eerst laten zien wat er in het
   /// bestand zit (preview) vóór het daadwerkelijke herstel.
@@ -619,12 +570,12 @@ class BackupService {
       'export_date': data['export_date']?.toString(),
       'app_version': data['app_version']?.toString(),
       'schema_version': int.tryParse((data['schema_version'] ?? '1').toString()) ?? 1,
-      'daily_logs': _tel(d['sqlite_daily_logs']) + _tel(d['daily_logs']),
+      'daily_logs': _telOfFallback(d['daily_logs'], d['sqlite_daily_logs']),
       'appointments': _tel(d['medical_appointments']),
-      'srm_activities': _tel(d['sqlite_srm_activities']) + _tel(d['srm_activities']),
-      'medication_config': _tel(d['sqlite_medication_config']) + _tel(d['medication_config']),
-      'medication_schedule': _tel(d['sqlite_medication_schedule']) + _tel(d['medication_schedule']),
-      'medication_intake': _tel(d['sqlite_medication_intake']) + _tel(d['medication_intake']),
+      'srm_activities': _telOfFallback(d['srm_activities'], d['sqlite_srm_activities']),
+      'medication_config': _telOfFallback(d['medication_config'], d['sqlite_medication_config']),
+      'medication_schedule': _telOfFallback(d['medication_schedule'], d['sqlite_medication_schedule']),
+      'medication_intake': _telOfFallback(d['medication_intake'], d['sqlite_medication_intake']),
       'dagboek': _tel(d['daily_dagboek']),
       'weight_logs': _tel(d['weight_logs']),
       'life_events': _tel(d['life_events']),

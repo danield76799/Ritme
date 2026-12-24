@@ -52,9 +52,12 @@ void main() {
     // Export (exact zoals het delen/download pad dat doet).
     final backup = await BackupService.exportAllData();
     expect(backup['data'], isNotNull);
+    expect(backup['app_version'], isNot('1.0.0'));
     final data = Map<String, dynamic>.from(backup['data'] as Map);
-    expect(data.containsKey('sqlite_daily_logs'), isTrue);
-    expect(data.containsKey('medication_config') || data.containsKey('sqlite_medication_config'), isTrue);
+    expect(data.containsKey('daily_logs'), isTrue);
+    expect(data.containsKey('medication_config'), isTrue);
+    expect(data.keys.where((k) => k.startsWith('sqlite_')), isEmpty,
+        reason: 'geen dubbele legacy sqlite_*-secties meer in nieuwe exports');
 
     // Alles wissen.
     for (final naam in _boxen) {

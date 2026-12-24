@@ -67,21 +67,27 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
           if (rawAwake != null) {
             if (rawAwake is num) {
               awakeMinutes = rawAwake.toInt();
-            } else if (rawAwake is String) awakeMinutes = int.tryParse(rawAwake) ?? 0;
+            } else if (rawAwake is String) {
+              awakeMinutes = int.tryParse(rawAwake) ?? 0;
+            }
           }
 
           // EERST kijken naar sleep_hours (van slaap tracking - al correct berekend)
           if (rawSleep != null) {
             if (rawSleep is num) {
               sleep = rawSleep.toDouble();
-            } else if (rawSleep is String) sleep = double.tryParse(rawSleep);
+            } else if (rawSleep is String) {
+              sleep = double.tryParse(rawSleep);
+            }
           }
           // Dan kijken naar uren_slaap (van mood/quick check-in - GEEN awake_minutes aftrekken)
           // uren_slaap is altijd de netto slaapduur zoals de user deze heeft ingevoerd
           if (sleep == null && rawUren != null) {
             if (rawUren is num) {
               sleep = rawUren.toDouble();
-            } else if (rawUren is String) sleep = double.tryParse(rawUren);
+            } else if (rawUren is String) {
+              sleep = double.tryParse(rawUren);
+            }
           }
 
           // Alleen toevoegen als we geldige sleep data hebben
@@ -156,11 +162,11 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                         Expanded(child: _buildStatCard(AppLocalizations.of(context).gemiddeld, _formatHours(_avgSleep), Icons.trending_flat)),
                         const SizedBox(width: 12),
                         Expanded(child: _buildStatCard(AppLocalizations.of(context).beste, _formatHours(_bestSleep), Icons.trending_up)),
-                        SizedBox(width: 12),
+                        const SizedBox(width: 12),
                         Expanded(child: _buildStatCard(AppLocalizations.of(context).minste, _formatHours(_worstSleep), Icons.trending_down)),
                       ],
                     ),
-                    SizedBox(height: 24),
+                    const SizedBox(height: 24),
                     
                     // Sleep chart
                     if (_sleepData.isNotEmpty) ...[
@@ -172,10 +178,10 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                           color: Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.textCharcoal,
                         ),
                       ),
-                      SizedBox(height: 16),
+                      const SizedBox(height: 16),
                       Container(
                         height: 220,
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(16),
@@ -184,7 +190,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 10,
-                              offset: Offset(0, 4),
+                              offset: const Offset(0, 4),
                             ),
                           ],
                         ),
@@ -236,7 +242,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                               topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                               rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                             ),
-                            gridData: FlGridData(
+                            gridData: const FlGridData(
                               show: true,
                               drawVerticalLine: false,
                               horizontalInterval: 4,
@@ -264,7 +270,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
                       ),
                     ],
                     
-                    SizedBox(height: 24),
+                    const SizedBox(height: 24),
                     
                     // Sleep log list
                     Text(
@@ -290,7 +296,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
 
   Widget _buildStatCard(String label, String value, IconData icon) {
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -299,14 +305,14 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         children: [
           Icon(icon, color: Theme.of(context).colorScheme.primary, size: 24),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
             value,
             style: TextStyle(
@@ -315,7 +321,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
               color: Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.textCharcoal,
             ),
           ),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(
@@ -336,8 +342,8 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
     final qualityColor = sleep >= 8 ? Theme.of(context).colorScheme.primary : sleep >= 6 ? Colors.green : sleep >= 5 ? Colors.orange : Colors.redAccent;
 
     return Container(
-      margin: EdgeInsets.only(bottom: 12),
-      padding: EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -364,7 +370,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
               size: 24,
             ),
           ),
-          SizedBox(width: 16),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,7 +410,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
 
   Widget _buildEmptyState(String title, String subtitle) {
     return Container(
-      padding: EdgeInsets.all(32),
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -413,7 +419,7 @@ class _SleepDetailScreenState extends State<SleepDetailScreen> {
       child: Column(
         children: [
           Icon(Icons.nightlight_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
             title,
             style: TextStyle(

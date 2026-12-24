@@ -417,7 +417,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           child: Column(
             children: [
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 color: Theme.of(context).colorScheme.primary,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -608,7 +608,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Text(
             title,
             style: TextStyle(
@@ -728,7 +728,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
         child: Row(
           children: [
             Container(
-              padding: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 // Accent als achtergrond met een icoon erop: gebruik de
                 // brightness-aware teal, anders haalt wit op #4FB2C1 maar
@@ -741,7 +741,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
               child: Icon(icon, size: 18,
                   color: Theme.of(context).colorScheme.onPrimary),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -754,7 +754,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  SizedBox(height: 2),
+                  const SizedBox(height: 2),
                   Text(
                     value,
                     style: TextStyle(
@@ -782,16 +782,16 @@ class _ActivityScreenState extends State<ActivityScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.error_outline, size: 48, color: AppTheme.danger(context)),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(
             _errorMessage!,
             style: TextStyle(fontSize: 16, color: Colors.red[600]),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: _loadData,
-            icon: Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh),
             label: Text(AppLocalizations.of(context).opnieuwProberen),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -834,7 +834,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           onTap: () => _toggleActivity(index),
           borderRadius: BorderRadius.circular(AppTheme.smallRadius),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
                 Container(
@@ -850,7 +850,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                     color: isDone ? Colors.white : Colors.grey.shade500,
                   ),
                 ),
-                SizedBox(width: 12),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

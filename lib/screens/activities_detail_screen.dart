@@ -170,7 +170,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                               BoxShadow(
                                 color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
                                 blurRadius: 12,
-                                offset: Offset(0, 6),
+                                offset: const Offset(0, 6),
                               ),
                             ],
                           ),
@@ -181,7 +181,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                                 color: Theme.of(context).colorScheme.surface,
                                 size: 32,
                               ),
-                              SizedBox(height: 12),
+                              const SizedBox(height: 12),
                               Text(
                                 '$_totalCount',
                                 style: TextStyle(
@@ -190,7 +190,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Text(
                                 AppLocalizations.of(context).dagen(_totalCount),
                                 style: TextStyle(color: Theme.of(context).colorScheme.onPrimary,
@@ -202,7 +202,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                           ),
                         ),
                         
-                        SizedBox(height: 24),
+                        const SizedBox(height: 24),
                         
                         // Type breakdown
                         if (_typeBreakdown.isNotEmpty) ...[
@@ -214,9 +214,9 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                               color: Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.textCharcoal,
                             ),
                           ),
-                          SizedBox(height: 12),
+                          const SizedBox(height: 12),
                           Container(
-                            padding: EdgeInsets.all(16),
+                            padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(16),
@@ -235,7 +235,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                                     ? (entry.value / _totalCount * 100).toStringAsFixed(0)
                                     : '0';
                                 return Padding(
-                                  padding: EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.only(bottom: 12),
                                   child: Row(
                                     children: [
                                       Icon(
@@ -243,7 +243,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                                         color: Theme.of(context).colorScheme.primary,
                                         size: 20,
                                       ),
-                                      SizedBox(width: 12),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: Text(
                                           entry.key.localizedActivityType(AppLocalizations.of(context)),
@@ -267,7 +267,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                               }).toList(),
                             ),
                           ),
-                          SizedBox(height: 24),
+                          const SizedBox(height: 24),
                         ],
                         
                         // Daily breakdown
@@ -298,16 +298,16 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.error_outline, size: 48, color: AppTheme.danger(context)),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(
             _errorMessage!,
             style: TextStyle(fontSize: 16, color: Colors.red[600]),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           ElevatedButton.icon(
             onPressed: () => _loadData(context),
-            icon: Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh),
             label: Text(AppLocalizations.of(context).opnieuwProberen),
             style: ElevatedButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.primary,
@@ -323,7 +323,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
     final activities = (day['activities'] as List<dynamic>).cast<Map<String, dynamic>>();
     
     return Container(
-      margin: EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -341,10 +341,10 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
         children: [
           // Day header
           Container(
-            padding: EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             ),
             child: Row(
               children: [
@@ -356,7 +356,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                     color: Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.textCharcoal,
                   ),
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Text(
                   day['dateShort'],
                   style: TextStyle(
@@ -364,9 +364,9 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
                     color: Theme.of(context).textTheme.bodyMedium?.color,
                   ),
                 ),
-                Spacer(),
+                const Spacer(),
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(AppTheme.smallRadius),
@@ -408,7 +408,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
             color: _getPScoreColor(pScore),
             size: 22,
           ),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,7 +447,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
 
   Widget _buildEmptyState(String title, String subtitle) {
     return Container(
-      padding: EdgeInsets.all(32),
+      padding: const EdgeInsets.all(32),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -456,7 +456,7 @@ class _ActivitiesDetailScreenState extends State<ActivitiesDetailScreen> {
       child: Column(
         children: [
           Icon(Icons.event_busy_outlined, size: 48, color: Theme.of(context).colorScheme.outline),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
             title,
             style: TextStyle(

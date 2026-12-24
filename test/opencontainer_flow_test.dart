@@ -60,8 +60,6 @@ void main() {
     expect(find.text('Stemming berekend'), findsOneWidget);
     await tester.tap(find.text('Opslaan & sluiten'));
     await tester.pumpAndSettle();
-    print('POPPED: $popped, RESULT: $popResult');
-    print('STILL SHOWS Q SCREEN: ${find.text('Stemming berekend').evaluate().isNotEmpty}');
     expect(popped, true, reason: 'closeContainer werd niet aangeroepen');
     expect(popResult, true);
   });

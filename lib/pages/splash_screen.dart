@@ -42,7 +42,7 @@ class SplashScreen extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             Text(
               'Ritme',
               style: TextStyle(
@@ -52,7 +52,7 @@ class SplashScreen extends StatelessWidget {
                 letterSpacing: 2,
               ),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
               'SRT Tracker',
               style: TextStyle(
@@ -61,7 +61,7 @@ class SplashScreen extends StatelessWidget {
                 letterSpacing: 1,
               ),
             ),
-            SizedBox(height: 48),
+            const SizedBox(height: 48),
             SizedBox(
               width: 40,
               height: 40,
@@ -129,6 +129,6 @@ class _SplashScreenWrapperState extends State<SplashScreenWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    return SplashScreen();
+    return const SplashScreen();
   }
 }

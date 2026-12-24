@@ -76,16 +76,16 @@ void main() async {
     if (kReleaseMode) {
       // Vriendelijke fallback bij een onverwachte widget-bouwfout in release,
       // zonder afhankelijkheid van AppLocalizations (die hier ontbreekt).
-      ErrorWidget.builder = (FlutterErrorDetails details) => Material(
+      ErrorWidget.builder = (FlutterErrorDetails details) => const Material(
             child: Center(
               child: Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline, color: Colors.red, size: 48),
-                    const SizedBox(height: 12),
-                    const Text(
+                    Icon(Icons.error_outline, color: Colors.red, size: 48),
+                    SizedBox(height: 12),
+                    Text(
                       'Er is iets misgegaan / Something went wrong.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -279,9 +279,9 @@ class RitmeAppState extends State<RitmeApp> with WidgetsBindingObserver {
       themeMode: themeMode,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: SplashScreenWrapper(),
+      home: const SplashScreenWrapper(),
       routes: {
-        '/mood': (context) => MoodAssessmentScreen(),
+        '/mood': (context) => const MoodAssessmentScreen(),
         '/dagboek': (context) => DagboekScreen(
           initialDate: ModalRoute.of(context)?.settings.arguments as String?,
         ),
@@ -292,21 +292,21 @@ class RitmeAppState extends State<RitmeApp> with WidgetsBindingObserver {
           initialDate: ModalRoute.of(context)!.settings.arguments as String?,
         ),
         '/bedtime': (context) => const BedtimeQuestionScreen(),
-        '/activity': (context) => ActivityScreen(),
-        '/medication': (context) => MedicationScreen(),
-        '/settings': (context) => SettingsScreen(),
-        '/medication-schedule': (context) => MedicationScheduleScreen(),
-        '/weight': (context) => WeightScreen(),
-        '/appointments': (context) => AppointmentsScreen(),
-        '/statistics': (context) => StatistiekenScherm(),
-        '/sleep-detail': (context) => SleepDetailScreen(),
-        '/rhythm-detail': (context) => RhythmDetailScreen(),
-        '/activities-detail': (context) => ActivitiesDetailScreen(),
-        '/help': (context) => HelpScreen(),
-        '/voortekenen': (context) => VoortekenenScreen(),
-        '/crisisplan': (context) => CrisisPlanScreen(),
+        '/activity': (context) => const ActivityScreen(),
+        '/medication': (context) => const MedicationScreen(),
+        '/settings': (context) => const SettingsScreen(),
+        '/medication-schedule': (context) => const MedicationScheduleScreen(),
+        '/weight': (context) => const WeightScreen(),
+        '/appointments': (context) => const AppointmentsScreen(),
+        '/statistics': (context) => const StatistiekenScherm(),
+        '/sleep-detail': (context) => const SleepDetailScreen(),
+        '/rhythm-detail': (context) => const RhythmDetailScreen(),
+        '/activities-detail': (context) => const ActivitiesDetailScreen(),
+        '/help': (context) => const HelpScreen(),
+        '/voortekenen': (context) => const VoortekenenScreen(),
+        '/crisisplan': (context) => const CrisisPlanScreen(),
         '/maandkalender': (context) => const MaandkalenderScreen(),
-        '/rapport': (context) => RapportScreen(),
+        '/rapport': (context) => const RapportScreen(),
       },
     );
   }

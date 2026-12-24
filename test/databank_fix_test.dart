@@ -218,7 +218,6 @@ void main() {
       });
 
       final datums = box.toMap().values.map((v) => v['date']).toList();
-      print('  rijen: ${box.length}, datums: $datums');
 
       expect(datums.contains('2026-09-19'), isTrue,
           reason: 'de restore mag de oudste rij niet overschrijven');

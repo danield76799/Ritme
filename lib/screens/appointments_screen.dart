@@ -49,7 +49,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     try {
       final result = await showDialog<Map<String, dynamic>>(
         context: context,
-        builder: (context) => _AppointmentDialog(),
+        builder: (context) => const _AppointmentDialog(),
       );
 
       if (result != null) {
@@ -230,13 +230,13 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.error_outline, size: 48, color: AppTheme.danger(context)),
-          SizedBox(height: 12),
+          const SizedBox(height: 12),
           Text(
             _errorMessage!,
             style: TextStyle(fontSize: 16, color: Theme.of(context).colorScheme.onSurface),
             textAlign: TextAlign.center,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           ElevatedButton(
             onPressed: _loadAppointments,
             child: Text(AppLocalizations.of(context).opnieuwProberen),
@@ -286,7 +286,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     final time = appointment['appointment_time'] ?? '';
 
     return Card(
-      margin: EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
       color: Theme.of(context).colorScheme.surface,
       child: Row(
@@ -311,16 +311,16 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                       ),
                       child: Icon(Icons.calendar_today, color: Theme.of(context).colorScheme.primary),
                     ),
-                    SizedBox(width: 12),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             title,
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           if (doctor.isNotEmpty) Text(AppLocalizations.of(context).dokterMetNaam(doctor), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13)),
                           if (location.isNotEmpty) Text(AppLocalizations.of(context).locatieMetNaam(location), style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 13)),
                           Text(
@@ -415,7 +415,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      insetPadding: EdgeInsets.all(16),
+      insetPadding: const EdgeInsets.all(16),
       backgroundColor: Theme.of(context).colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       child: Container(
@@ -428,7 +428,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Padding(
-          padding: EdgeInsets.all(20),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -505,7 +505,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: Text(AppLocalizations.of(context).annuleren, style: TextStyle(fontSize: 16)),
+                    child: Text(AppLocalizations.of(context).annuleren, style: const TextStyle(fontSize: 16)),
                   ),
                   const SizedBox(width: 12),
                   ElevatedButton(
@@ -527,7 +527,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
                     ),
-                    child: Text(AppLocalizations.of(context).opslaan, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    child: Text(AppLocalizations.of(context).opslaan, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ],
               ),
@@ -540,7 +540,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
 
   Widget _buildTextField(String label, TextEditingController controller, {String? Function(String?)? validator}) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: controller,
         validator: validator,
@@ -618,7 +618,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
                       fontSize: 14,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     _dateController.text.isEmpty ? l10n.selecteerDatum : _dateController.text,
                     style: TextStyle(
@@ -647,7 +647,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
                 hour: int.tryParse(_timeController.text.split(':')[0]) ?? 9,
                 minute: int.tryParse(_timeController.text.split(':')[1]) ?? 0,
               )
-            : TimeOfDay(hour: 9, minute: 0),
+            : const TimeOfDay(hour: 9, minute: 0),
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
@@ -683,7 +683,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
                   l10n.tijd,
                   style: TextStyle(color: AppTheme.mutedText(context), fontSize: 14),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   _timeController.text.isEmpty ? l10n.selecteerTijd : _timeController.text,
                   style: TextStyle(

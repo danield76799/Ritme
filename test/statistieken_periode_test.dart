@@ -25,10 +25,10 @@ void main() {
   group('Statistieken: periode en datums', () {
     testWidgets('scherm biedt 7/14/30 dagen en "alle" aan', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const StatistiekenScherm(),
+          home: StatistiekenScherm(),
         ),
       );
       await tester.pump();

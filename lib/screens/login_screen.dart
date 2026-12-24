@@ -337,7 +337,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: Row(
           children: [
             Icon(Icons.fingerprint, color: Theme.of(dialogContext).colorScheme.primary),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(AppLocalizations.of(dialogContext).biometrieActiveren),
           ],
         ),
@@ -474,7 +474,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: Row(
           children: [
             Icon(Icons.warning_amber_rounded, color: AppTheme.warning),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(AppLocalizations.of(context).pinVergeten),
           ],
         ),
@@ -594,7 +594,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.favorite, size: 64, color: Theme.of(context).colorScheme.primary),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     Text(AppLocalizations.of(context).laden, style: TextStyle(fontSize: 18, color: Theme.of(context).colorScheme.primary)),
                   ],
                 ),
@@ -624,7 +624,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
                         _isFirstTime
                             ? AppLocalizations.of(context).stelPinOmTeBeginnen
@@ -634,7 +634,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: Theme.of(context).textTheme.bodyMedium?.color,
                         ),
                       ),
-                      SizedBox(height: 32),
+                      const SizedBox(height: 32),
                       
                       // Biometrische login knop (alleen op mobile)
                       if (!kIsWeb && _biometricAvailable && _biometricEnabled && !_isFirstTime)
@@ -642,10 +642,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             ElevatedButton.icon(
                               onPressed: _authenticateWithBiometrics,
-                              icon: Icon(Icons.lock_outline, size: 28),
+                              icon: const Icon(Icons.lock_outline, size: 28),
                               label: Text(
                                 AppLocalizations.of(context).loginMetBiometrie,
-                                style: TextStyle(fontSize: 16),
+                                style: const TextStyle(fontSize: 16),
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Theme.of(context).colorScheme.surface,
@@ -734,7 +734,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ],
                                 ),
                               ),
-                            SizedBox(height: 24),
+                            const SizedBox(height: 24),
                             SizedBox(
                               width: double.infinity,
                               height: 50,
@@ -762,7 +762,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             // PIN vergeten knop (alleen bij bestaande PIN)
                             if (!_isFirstTime)
                               Padding(
-                                padding: EdgeInsets.only(top: 16),
+                                padding: const EdgeInsets.only(top: 16),
                                 child: TextButton(
                                   onPressed: _showForgotPinDialog,
                                   child: Text(
