@@ -92,7 +92,31 @@ void main() async {
       });
     }
 
-    runApp(const ErrorBoundary(child: RitmeApp()));
+    if (kReleaseMode) {
+      // Vriendelijke fallback bij een onverwachte widget-bouwfout in release,
+      // zonder afhankelijkheid van AppLocalizations (die hier ontbreekt).
+      ErrorWidget.builder = (FlutterErrorDetails details) => Material(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Er is iets misgegaan / Something went wrong.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+    }
+
+    runApp(const RitmeApp());
   } catch (e, stack) {
     AppLogger.error('Fatal startup error', error: e, stackTrace: stack);
     runApp(
@@ -114,64 +138,6 @@ void main() async {
         ),
       ),
     );
-  }
-}
-
-class ErrorBoundary extends StatefulWidget {
-  final Widget child;
-
-  const ErrorBoundary({super.key, required this.child});
-
-  @override
-  State<ErrorBoundary> createState() => _ErrorBoundaryState();
-}
-
-class _ErrorBoundaryState extends State<ErrorBoundary> {
-  FlutterErrorDetails? _error;
-
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_error != null) {
-      return MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 64),
-                const SizedBox(height: 16),
-                Text(
-                  AppLocalizations.of(context).erIsIetsMisgegaan,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _error!.exception.toString(),
-                  style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      _error = null;
-                    });
-                  },
-                  child: Text(AppLocalizations.of(context).opnieuwProberen),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return widget.child;
   }
 }
 

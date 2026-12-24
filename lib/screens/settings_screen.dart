@@ -761,10 +761,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () async {
               if (!mounted) return;
               try {
-                final made = await BackupService.maybeAutoBackup(now: DateTime.now().subtract(const Duration(days: 10)));
+                final made = await BackupService.maybeAutoBackup(force: true);
                 if (!mounted) return;
                 if (made) {
-                  _showSuccess(AppLocalizations.of(context).backupSuccesvolHersteld);
+                  _showSuccess(AppLocalizations.of(context).backupTestGelukt);
                 } else {
                   _showError(AppLocalizations.of(context).backupTestNietGemaakt);
                 }

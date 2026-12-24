@@ -47,6 +47,9 @@ class HiveDatabaseHelper implements DatabaseRepository {
     _moodAssessmentBox,
   ];
 
+  /// Alle Hive-boxnamen (één bron van waarheid voor backup en tests).
+  static List<String> get alleBoxNamen => List.unmodifiable(_alleBoxes);
+
   /// Alleen voor tests: overschrijf de map waarin naar box-bestanden wordt
   /// gekeken (standaard: app-documentmap via path_provider).
   static String? debugHiveDir;
@@ -1107,21 +1110,13 @@ class HiveDatabaseHelper implements DatabaseRepository {
 
   @override
   Future<void> clearAllData() async {
-    await _dailyLogs.clear();
-    await _srmActivities.clear();
-    await _medicationIntake.clear();
-    await _medicationConfig.clear();
-    await _lifeEvents.clear();
-    await _settings.clear();
-    await _crisisPlan.clear();
-    await _prodromalChecklist.clear();
-    await _prodromalLogs.clear();
-    await _episodeLogs.clear();
-    await _moodAssessment.clear();
-    await _dagboekBox.clear();
+    for (final naam in _alleBoxes) {
+      if (Hive.isBoxOpen(naam)) {
+        await Hive.box(naam).clear();
+      }
+    }
   }
 
-  @override
   @override
   Future<int> insertMedicationConfig(String naam, String? dosering, String? eenheid, {bool reminderEnabled = true, bool zoNodig = false}) async {
     try {

@@ -99,7 +99,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<bool> _authenticateWithBiometrics() async {
+  Future<bool> _authenticateWithBiometrics({bool navigateOnSuccess = true}) async {
     try {
       final bool didAuthenticate = await _localAuth.authenticate(
         localizedReason: AppLocalizations.of(context).authenticateerOmRitme,
@@ -112,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
         // Zorg dat er altijd een PIN bestaat voordat we verdergaan. Anders
         // zou biometrie de PIN volledig kunnen omzeilen.
         final pinSet = await db.hasPinSet();
-        if (!mounted) return didAuthenticate;
+        if (!mounted) return false;
         if (!pinSet) {
           setState(() => _isFirstTime = true);
           ScaffoldMessenger.of(context).showSnackBar(
@@ -121,13 +121,14 @@ class _LoginScreenState extends State<LoginScreen> {
               backgroundColor: AppTheme.warning,
             ),
           );
-          return didAuthenticate;
+          return false;
         }
-        if (!mounted) return didAuthenticate;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const DashboardScreen()),
-        );
+        if (navigateOnSuccess) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          );
+        }
       } else if (!didAuthenticate && mounted) {
         // Biometrie geannuleerd of mislukt. Toon PIN-fallback bericht zodat
         // gebruiker weet dat hij via PIN kan inloggen. Alleen tonen als er
@@ -245,32 +246,33 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.fingerprint, color: Theme.of(context).colorScheme.primary),
+            Icon(Icons.fingerprint, color: Theme.of(dialogContext).colorScheme.primary),
             SizedBox(width: 8),
-            Text(AppLocalizations.of(context).biometrieActiveren),
+            Text(AppLocalizations.of(dialogContext).biometrieActiveren),
           ],
         ),
         content: Text(
-          AppLocalizations.of(context).biometrieInschakelenVraag,
+          AppLocalizations.of(dialogContext).biometrieInschakelenVraag,
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).annuleren),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(AppLocalizations.of(dialogContext).annuleren),
           ),
           ElevatedButton(
             onPressed: () async {
-              Navigator.pop(context);
-              final bool didAuthenticate = await _authenticateWithBiometrics();
+              Navigator.pop(dialogContext);
+              final bool didAuthenticate =
+                  await _authenticateWithBiometrics(navigateOnSuccess: false);
               if (didAuthenticate) {
                 await _secureStorage.write(key: 'biometric_enabled', value: 'true');
                 try {
                   await db.updateBiometricEnabled(true);
                 } catch (_) {}
-                if (mounted && context.mounted) {
+                if (mounted) {
                   setState(() => _biometricEnabled = true);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -281,10 +283,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 }
               }
             },
-            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
+            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.primary),
             child: Text(
-              AppLocalizations.of(context).activeren,
-              style: TextStyle(color: Theme.of(context).colorScheme.onPrimary),
+              AppLocalizations.of(dialogContext).activeren,
+              style: TextStyle(color: Theme.of(dialogContext).colorScheme.onPrimary),
             ),
           ),
         ],
@@ -298,32 +300,33 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => PopScope(
+      builder: (dialogContext) => PopScope(
         canPop: false, // Blokkeer back-button
         child: AlertDialog(
-          title: Text(AppLocalizations.of(context).biometrieVerplichtTitel),
+          title: Text(AppLocalizations.of(dialogContext).biometrieVerplichtTitel),
           content: Text(
-            AppLocalizations.of(context).biometrieVerplichtInhoud,
+            AppLocalizations.of(dialogContext).biometrieVerplichtInhoud,
           ),
           actions: [
             ElevatedButton(
               onPressed: () async {
-                final bool didAuthenticate = await _authenticateWithBiometrics();
+                final bool didAuthenticate =
+                    await _authenticateWithBiometrics(navigateOnSuccess: false);
                 if (didAuthenticate) {
                   await _secureStorage.write(key: 'biometric_enabled', value: 'true');
                   // Bewaar de vlag ook in de database zodat herinstallatie hem niet kwijt is.
                   try {
                     await db.updateBiometricEnabled(true);
                   } catch (_) {}
-                  if (mounted && context.mounted) {
-                    Navigator.pop(context);
+                  if (mounted && dialogContext.mounted) {
+                    Navigator.pop(dialogContext);
                     _showNotificationDialog();
                   }
                 }
               },
-              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
-              child: Text(AppLocalizations.of(context).biometrieVerplichtBevestigen,
-                  style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(dialogContext).colorScheme.primary),
+              child: Text(AppLocalizations.of(dialogContext).biometrieVerplichtBevestigen,
+                  style: TextStyle(color: Theme.of(dialogContext).colorScheme.onPrimary)),
             ),
           ],
         ),

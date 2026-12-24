@@ -87,7 +87,7 @@ class BackupService {
       debugPrint('BackupService: error exporting SQLite medication_intake - $e');
     }
 
-    // Export Hive boxes
+    // Export alle Hive-boxes (moet overeenkomen met HiveDatabaseHelper._alleBoxes)
     final boxNames = [
       'settings',
       'daily_logs',
@@ -98,6 +98,11 @@ class BackupService {
       'life_events',
       'weight_logs',
       'medical_appointments',
+      'crisis_plan',
+      'prodromal_checklist',
+      'prodromal_logs',
+      'episode_logs',
+      'mood_assessment',
       'daily_dagboek',
     ];
 
@@ -400,7 +405,14 @@ class BackupService {
           if (value is! Map) {
             throw FormatException('rij geen map in $boxName: ${value.runtimeType}');
           }
-          staged[item.key] = Map<String, dynamic>.from(value);
+          final intKey = int.tryParse(item.key);
+          final restoredKey = (intKey != null &&
+                  intKey >= 0 &&
+                  intKey <= 0xFFFFFFFF &&
+                  intKey.toString() == item.key)
+              ? intKey
+              : item.key;
+          staged[restoredKey] = Map<String, dynamic>.from(value);
         }
         final box = Hive.box(boxName);
         await box.clear();
@@ -486,6 +498,11 @@ class BackupService {
       'dagboek': _tel(d['daily_dagboek']),
       'weight_logs': _tel(d['weight_logs']),
       'life_events': _tel(d['life_events']),
+      'crisis_plan': _tel(d['crisis_plan']),
+      'prodromal_checklist': _tel(d['prodromal_checklist']),
+      'prodromal_logs': _tel(d['prodromal_logs']),
+      'episode_logs': _tel(d['episode_logs']),
+      'mood_assessment': _tel(d['mood_assessment']),
     };
   }
 
@@ -545,21 +562,26 @@ class BackupService {
   }
 
   /// Draait bij het opstarten (zie main): maakt een automatische backup als
-  /// het interval verstreken is. Geeft true terug als er een backup gemaakt
+  /// het interval verstreken is. Met [force] = true wordt het interval
+  /// overgeslagen (voor de testknop in Instellingen), behalve als de
+  /// frequentie op 'uit' staat. Geeft true terug als er een backup gemaakt
   /// is. Gooit nooit — een mislukte backup mag de opstart niet breken.
-  static Future<bool> maybeAutoBackup({DateTime? now}) async {
+  static Future<bool> maybeAutoBackup({DateTime? now, bool force = false}) async {
     try {
       final settings = await _db.getSettings();
       final freq = settings?[autoBackupFreqKey]?.toString() ?? freqStandaard;
       final last = settings?[lastAutoBackupKey]?.toString();
-      if (!autoBackupVerschuldigd(freq, last, now ?? DateTime.now())) {
+      final effectiefNu = now ?? DateTime.now();
+      if (force) {
+        if (freq == freqUit) return false;
+      } else if (!autoBackupVerschuldigd(freq, last, effectiefNu)) {
         return false;
       }
       await saveLocalBackup(auto: true, freq: freq);
       final merged = Map<String, dynamic>.from(settings ?? {});
-      merged[lastAutoBackupKey] = (now ?? DateTime.now()).toIso8601String();
+      merged[lastAutoBackupKey] = effectiefNu.toIso8601String();
       await _db.updateSettingsMap(merged);
-      debugPrint('BackupService: automatische backup gemaakt (freq=$freq)');
+      debugPrint('BackupService: automatische backup gemaakt (freq=$freq, force=$force)');
       return true;
     } catch (e, stackTrace) {
       // Nooit gooien (opstart!), maar wél loggen: stil falen kostte ons
