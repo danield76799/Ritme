@@ -1,4 +1,5 @@
 import '../service_locator.dart';
+import '../utils/logger.dart';
 import '../utils/notif_strings.dart';
 
 /// Service for detecting patterns and generating alerts for bipolar disorder
@@ -45,7 +46,12 @@ class BipolarAlertService {
           if (daysAgo <= 14) {
             slaapPerDatum[logDate] = sleep;
           }
-        } catch (_) {}
+        } catch (e) {
+          AppLogger.warning(
+            'Ongeldig slaaplog overgeslagen bij baseline-check ($dateStr)',
+            error: e,
+          );
+        }
       }
 
       if (lastNightDate == null) return null;

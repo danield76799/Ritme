@@ -21,9 +21,6 @@ class LoginScreen extends StatefulWidget {
 
   const LoginScreen({super.key, this.unlockOnly = false});
 
-  /// Tijdelijke toegangspin voor Play Store review. Later verwijderen.
-  static const String playStoreReviewPin = '424242';
-
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -100,7 +97,13 @@ class _LoginScreenState extends State<LoginScreen> {
           ..remove(PinLockout.lockedUntilKey);
         await db.updateSettingsMap(cleaned);
       }
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.warning(
+        'Lockout-status wissen mislukt',
+        error: e,
+        stackTrace: stack,
+      );
+    }
   }
 
   Future<void> _completeUnlock() async {
@@ -274,21 +277,6 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      // Tijdelijke Play Store review-pin: alleen op toestel zonder echte PIN
-      // (review-omgeving) wordt deze pin geaccepteerd. Op productie-toestellen
-      // met een bestaande PIN werkt deze pin NIET.
-      if (pin == LoginScreen.playStoreReviewPin) {
-        final pinSet = await db.hasPinSet();
-        if (!pinSet && mounted) {
-          await _completeUnlock();
-        } else if (mounted) {
-          setState(() {
-            _errorMessage = AppLocalizations.of(context).ongeldigePin;
-          });
-        }
-        return;
-      }
-
       final now = DateTime.now();
       final settings = await db.getSettings();
       final remaining = PinLockout.remainingLockout(settings, now);
@@ -370,7 +358,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 await _secureStorage.write(key: 'biometric_enabled', value: 'true');
                 try {
                   await db.updateBiometricEnabled(true);
-                } catch (_) {}
+                } catch (e, stack) {
+                  AppLogger.warning(
+                    'Biometrie-vlag opslaan in database mislukt',
+                    error: e,
+                    stackTrace: stack,
+                  );
+                }
                 if (mounted) {
                   setState(() => _biometricEnabled = true);
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -416,7 +410,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   // Bewaar de vlag ook in de database zodat herinstallatie hem niet kwijt is.
                   try {
                     await db.updateBiometricEnabled(true);
-                  } catch (_) {}
+                  } catch (e, stack) {
+                    AppLogger.warning(
+                      'Biometrie-vlag opslaan in database mislukt',
+                      error: e,
+                      stackTrace: stack,
+                    );
+                  }
                   if (mounted && dialogContext.mounted) {
                     Navigator.pop(dialogContext);
                     _showNotificationDialog();
@@ -533,7 +533,13 @@ class _LoginScreenState extends State<LoginScreen> {
       // niet in een half-ingestelde staat achterlaat.
       try {
         await db.updateBiometricEnabled(false);
-      } catch (_) {}
+      } catch (e, stack) {
+        AppLogger.warning(
+          'Biometrie-vlag wissen in database mislukt',
+          error: e,
+          stackTrace: stack,
+        );
+      }
       await db.clearAllData();
       
       if (mounted) {

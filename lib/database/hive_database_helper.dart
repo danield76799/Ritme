@@ -64,23 +64,75 @@ class HiveDatabaseHelper implements DatabaseRepository {
   static bool _compactionStrategy(int entries, int deletedEntries) =>
       deletedEntries > 20 && deletedEntries > entries * 0.1;
 
-  static Future<void> _openBoxVeilig(String name) async {
+  static Future<void> _openBoxVeilig(
+    String name, {
+    HiveCipher? encryptionCipher,
+  }) async {
+    await restoreBoxFileFromMigrationBackupIfNeeded(name, debugHiveDir);
     final before = await boxFileSize(name, debugHiveDir);
     // Hive compacteert standaard pas bij >15% dode ruimte én >60 records.
     // Wij verwijderen relatief veel (soft-delete van medicatie/kaarten),
     // dus compacteren we eerder (10% en >20 records) om de box klein te
-    // en starts snel te houden.
+    // houden en starts snel te houden.
     const compaction = _compactionStrategy;
+
+    if (encryptionCipher != null &&
+        await isUnencryptedHiveBoxFile(
+          name,
+          debugHiveDir,
+          encryptionCipher.calculateKeyCrc(),
+        )) {
+      // Bestaande onversleutelde box van een eerdere app-versie: lees alle
+      // records veilig in, maak een tijdelijke back-upkopie en schrijf ze
+      // verliesvrij terug in een AES-256 versleutelde box.
+      final plainBox = await Hive.openBox(
+        name,
+        compactionStrategy: compaction,
+      );
+      final snapshot = Map<dynamic, dynamic>.from(plainBox.toMap());
+      await plainBox.close();
+      await backupBoxFileForMigration(name, debugHiveDir);
+      await Hive.deleteBoxFromDisk(name);
+      final encBox = await Hive.openBox(
+        name,
+        encryptionCipher: encryptionCipher,
+        compactionStrategy: compaction,
+      );
+      if (snapshot.isNotEmpty) {
+        await encBox.putAll(snapshot);
+        await encBox.flush();
+      }
+      await deleteMigrationBackup(name, debugHiveDir);
+      AppLogger.info(
+        'Hive-box "$name" gemigreerd naar versleutelde opslag (${snapshot.length} items)',
+      );
+      return;
+    }
+
     try {
-      await Hive.openBox(name, compactionStrategy: compaction);
+      await Hive.openBox(
+        name,
+        encryptionCipher: encryptionCipher,
+        compactionStrategy: compaction,
+      );
     } catch (e, stack) {
       AppLogger.error('Hive-box "$name" onherstelbaar beschadigd — wordt geleegd',
           error: e, stackTrace: stack);
       recoveredBoxes.add(name);
       try {
         await Hive.deleteBoxFromDisk(name);
-      } catch (_) {}
-      await Hive.openBox(name, compactionStrategy: compaction);
+      } catch (delError, delStack) {
+        AppLogger.warning(
+          'Beschadigde Hive-box "$name" verwijderen van schijf mislukt',
+          error: delError,
+          stackTrace: delStack,
+        );
+      }
+      await Hive.openBox(
+        name,
+        encryptionCipher: encryptionCipher,
+        compactionStrategy: compaction,
+      );
       return;
     }
     final after = await boxFileSize(name, debugHiveDir);
@@ -89,11 +141,11 @@ class HiveDatabaseHelper implements DatabaseRepository {
     }
   }
 
-  static Future<void> init() async {
+  static Future<void> init({HiveCipher? encryptionCipher}) async {
     if (Hive.isBoxOpen(_settingsBox)) return; // Already initialized
     recoveredBoxes.clear();
     for (final box in _alleBoxes) {
-      await _openBoxVeilig(box);
+      await _openBoxVeilig(box, encryptionCipher: encryptionCipher);
     }
     // Seed default prodromal checklist if empty
     final h = HiveDatabaseHelper.instance;
@@ -2065,7 +2117,12 @@ class HiveDatabaseHelper implements DatabaseRepository {
         if (present == 1) {
           countsByDate[dateStr] = (countsByDate[dateStr] ?? 0) + 1;
         }
-      } catch (_) {}
+      } catch (e) {
+        AppLogger.warning(
+          'Ongeldige datum in voortekenen-log overgeslagen: $dateStr',
+          error: e,
+        );
+      }
     }
     
     final result = countsByDate.entries.map((e) {

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'database/database_repository.dart';
 import 'database/hive_database_helper.dart';
+import 'utils/hive_encryption.dart';
 import 'utils/logger.dart';
 
 // Service locator - exports the db instance for use across the app
@@ -40,10 +41,11 @@ Future<void> initDatabase() async {
     if (kIsWeb) {
       AppLogger.debug('initDatabase: Hive (web)');
     } else {
-      AppLogger.debug('initDatabase: Hive');
+      AppLogger.debug('initDatabase: Hive (versleuteld)');
     }
     await Hive.initFlutter();
-    await HiveDatabaseHelper.init();
+    final cipher = await HiveEncryptionService.loadOrCreateCipher();
+    await HiveDatabaseHelper.init(encryptionCipher: cipher);
     _db = HiveDatabaseHelper.instance;
     AppLogger.debug('initDatabase: completed successfully');
   } catch (e, stack) {

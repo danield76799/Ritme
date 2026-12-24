@@ -56,7 +56,7 @@ class SecurityHelper {
     String? salt,
   }) {
     final effectiveSalt = salt ?? generateSalt();
-    final derived = _pbkdf2HmacSha256(
+    final derived = pbkdf2HmacSha256(
       utf8.encode(pin),
       utf8.encode(effectiveSalt),
       iterations,
@@ -85,7 +85,7 @@ class SecurityHelper {
     if (iterations == null || iterations <= 0) return false;
     final salt = parts[2];
     final expectedHash = parts[3];
-    final derived = _pbkdf2HmacSha256(
+    final derived = pbkdf2HmacSha256(
       utf8.encode(pin),
       utf8.encode(salt),
       iterations,
@@ -109,7 +109,7 @@ class SecurityHelper {
   }
 
   /// RFC 2898 PBKDF2 met HMAC-SHA256.
-  static Uint8List _pbkdf2HmacSha256(
+  static Uint8List pbkdf2HmacSha256(
     List<int> password,
     List<int> salt,
     int iterations,

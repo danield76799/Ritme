@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -71,29 +73,6 @@ void main() async {
     Intl.defaultLocale = systeemLocale.toLanguageTag();
     await initDatabase();
 
-    if (!kIsWeb) {
-      await NotificationHelper.instance.initialize();
-      await BootService.initialize();
-      final permissionsOk = await NotificationHelper.instance.ensurePermissions();
-      await NotificationHelper.instance.openBatteryOptimizationSettings();
-      final rescheduled = await NotificationHelper.instance.rescheduleAllMedicationReminders();
-      AppLogger.info('Startup reschedule completed: $rescheduled medication reminders scheduled (exactAlarm=$permissionsOk)');
-      // Automatische backup als het gekozen interval verstreken is.
-      // Fire-and-forget: een mislukte backup mag de opstart nooit breken.
-      BackupService.maybeAutoBackup().then((gemaakt) {
-        if (gemaakt) {
-          AppLogger.info('Startup: automatische backup gemaakt');
-          NotificationHelper.instance.rescheduleBackupReminder();
-        }
-      });
-      final recovered = await BootService.rescheduleIfEmpty();
-      if (recovered > 0) AppLogger.info('Recovered $recovered reminders after empty pending queue');
-      await WidgetService.initialize();
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        try { await WorkManagerService.initialize(); } catch (e, stackTrace) { AppLogger.error('WorkManager initialization failed (non-fatal)', error: e, stackTrace: stackTrace); }
-      });
-    }
-
     if (kReleaseMode) {
       // Vriendelijke fallback bij een onverwachte widget-bouwfout in release,
       // zonder afhankelijkheid van AppLocalizations (die hier ontbreekt).
@@ -119,6 +98,12 @@ void main() async {
     }
 
     runApp(const RitmeApp());
+
+    if (!kIsWeb) {
+      // Start meldingen, auto-backup, widget en WorkManager asynchroon ná
+      // runApp zodat de app direct opent zonder te wachten op alarmplanning.
+      unawaited(_initBackgroundServices());
+    }
   } catch (e, stack) {
     AppLogger.error('Fatal startup error', error: e, stackTrace: stack);
     runApp(
@@ -139,6 +124,70 @@ void main() async {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Initialiseert achtergrond- en platformservices ná [runApp], zodat een koude
+/// start direct het eerste scherm tekent in plaats van te wachten op
+/// alarmplanning en achtergrondtaken.
+Future<void> _initBackgroundServices() async {
+  try {
+    await NotificationHelper.instance.initialize();
+    await BootService.initialize();
+    final permissionsOk = await NotificationHelper.instance.ensurePermissions();
+    await NotificationHelper.instance.openBatteryOptimizationSettings();
+    final rescheduled =
+        await NotificationHelper.instance.rescheduleAllMedicationReminders();
+    AppLogger.info(
+      'Startup reschedule completed: $rescheduled medication reminders scheduled (exactAlarm=$permissionsOk)',
+    );
+    final recovered = await BootService.rescheduleIfEmpty();
+    if (recovered > 0) {
+      AppLogger.info(
+        'Recovered $recovered reminders after empty pending queue',
+      );
+    }
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Notificatie-initialisatie bij opstart mislukt (niet-fataal)',
+      error: e,
+      stackTrace: stackTrace,
+    );
+  }
+
+  // Automatische backup als het gekozen interval verstreken is.
+  try {
+    final gemaakt = await BackupService.maybeAutoBackup();
+    if (gemaakt) {
+      AppLogger.info('Startup: automatische backup gemaakt');
+      await NotificationHelper.instance.rescheduleBackupReminder();
+    }
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Automatische backup bij opstart mislukt (niet-fataal)',
+      error: e,
+      stackTrace: stackTrace,
+    );
+  }
+
+  try {
+    await WidgetService.initialize();
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'Widget-initialisatie mislukt (niet-fataal)',
+      error: e,
+      stackTrace: stackTrace,
+    );
+  }
+
+  try {
+    await WorkManagerService.initialize();
+  } catch (e, stackTrace) {
+    AppLogger.error(
+      'WorkManager initialization failed (non-fatal)',
+      error: e,
+      stackTrace: stackTrace,
     );
   }
 }

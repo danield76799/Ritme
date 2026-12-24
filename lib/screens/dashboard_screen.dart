@@ -233,11 +233,23 @@ class _DashboardScreenState extends State<DashboardScreen>
           return n > 0;
         });
         if (hasMed) checkinTypesToday.add('medicatie');
-      } catch (_) {}
+      } catch (e, stack) {
+        AppLogger.warning(
+          'Medicatie-inname vandaag laden mislukt',
+          error: e,
+          stackTrace: stack,
+        );
+      }
       try {
         final dagboek = await db.getDagboek(todayStr);
         if (dagboek != null) checkinTypesToday.add('dagboek');
-      } catch (_) {}
+      } catch (e, stack) {
+        AppLogger.warning(
+          'Dagboek vandaag laden mislukt',
+          error: e,
+          stackTrace: stack,
+        );
+      }
       if (avondGedaan(todayActs, todayStr)) checkinTypesToday.add('avond');
 
       final streakLookback = now.subtract(const Duration(days: 14));
@@ -1487,11 +1499,23 @@ class _DashboardScreenState extends State<DashboardScreen>
       try {
         final intake = await db.getMedicationIntake(selectedDs);
         if (intake.any((row) => (row['aantal_ingenomen'] is int ? row['aantal_ingenomen'] : int.tryParse(row['aantal_ingenomen']?.toString() ?? '') ?? 0) > 0)) checkinTypesForDate.add('medicatie');
-      } catch (_) {}
+      } catch (e, stack) {
+        AppLogger.warning(
+          'Medicatie-inname voor $selectedDs laden mislukt',
+          error: e,
+          stackTrace: stack,
+        );
+      }
       try {
         final dagboek = await db.getDagboek(selectedDs);
         if (dagboek != null) checkinTypesForDate.add('dagboek');
-      } catch (_) {}
+      } catch (e, stack) {
+        AppLogger.warning(
+          'Dagboek voor $selectedDs laden mislukt',
+          error: e,
+          stackTrace: stack,
+        );
+      }
       if (avondGedaan(todayActsForDate, selectedDs)) checkinTypesForDate.add('avond');
       setState(() {
         _settings = settings;
@@ -1499,7 +1523,13 @@ class _DashboardScreenState extends State<DashboardScreen>
         _srmActivitiesList = weeklyActivities;
         _checkinTypes = checkinTypesForDate;
       });
-    } catch (_) {}
+    } catch (e, stack) {
+      AppLogger.error(
+        'Gegevens voor geselecteerde datum laden mislukt',
+        error: e,
+        stackTrace: stack,
+      );
+    }
   }
 
   String _formatSelectedDate(BuildContext context) {
