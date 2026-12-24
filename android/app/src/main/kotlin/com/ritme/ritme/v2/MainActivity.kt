@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -20,6 +21,9 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        // Verberg gevoelige medische/dagboek-schermen in het recent-apps-overzicht
+        // en voorkom onbedoelde schermafbeeldingen/opnames.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         createNotificationChannels()
         handleWidgetIntent(intent)
         handleBootRescheduleIntent(intent)
