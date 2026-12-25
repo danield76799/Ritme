@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../service_locator.dart';
 import '../theme/app_theme.dart';
+import '../widgets/owned_controllers.dart';
 
 /// Het crisisplan.
 ///
@@ -143,8 +144,10 @@ class _CrisisPlanScreenState extends State<CrisisPlanScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      builder: (ctx) => OwnedControllers(
+        controllers: [controller],
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: Container(
           height: MediaQuery.of(ctx).size.height * 0.7,
           decoration: BoxDecoration(
@@ -246,6 +249,7 @@ class _CrisisPlanScreenState extends State<CrisisPlanScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -550,8 +554,10 @@ class _CrisisPlanScreenState extends State<CrisisPlanScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      builder: (ctx) => OwnedControllers(
+        controllers: [titleController, contentController],
+        child: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: Container(
           height: MediaQuery.of(ctx).size.height * 0.7,
           decoration: BoxDecoration(
@@ -629,6 +635,7 @@ class _CrisisPlanScreenState extends State<CrisisPlanScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

@@ -8,6 +8,7 @@ import '../utils/adherentie_dagen.dart';
 import '../widgets/datum_navigator.dart';
 import '../widgets/adherentie_heatmap.dart';
 import '../widgets/prn_week_bars.dart';
+import '../widgets/owned_controllers.dart';
 import '../utils/logger.dart';
 import '../services/notification_helper.dart';
 import '../services/med_duplicaten.dart';
@@ -332,24 +333,27 @@ class _MedicationScreenState extends State<MedicationScreen> {
       context: context,
       builder: (context) {
         final cs = Theme.of(context).colorScheme;
-        return AlertDialog(
-          title: Text('$medName — dosering'),
-          content: TextField(
-            controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              hintText: 'Bijv. 5 of 2.5',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
+        return OwnedControllers(
+          controllers: [controller],
+          child: AlertDialog(
+            title: Text('$medName — dosering'),
+            content: TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                hintText: 'Bijv. 5 of 2.5',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
+              ),
             ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context).annuleer)),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: cs.primary, foregroundColor: cs.onPrimary),
+                onPressed: () => Navigator.pop(context, controller.text.trim()),
+                child: Text(AppLocalizations.of(context).opslaan),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: Text(AppLocalizations.of(context).annuleer)),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: cs.primary, foregroundColor: cs.onPrimary),
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: Text(AppLocalizations.of(context).opslaan),
-            ),
-          ],
         );
       },
     );
@@ -502,51 +506,58 @@ class _MedicationScreenState extends State<MedicationScreen> {
     bool zoNodig = _isZoNodig(config);
     final wasZoNodig = zoNodig;
 
+    final nameController = TextEditingController(text: name);
+    final dosageController = TextEditingController(
+      text: dosage > 0 ? dosage.toString() : '',
+    );
+
     await showDialog(
       context: context,
       builder: (context) {
         final cs = Theme.of(context).colorScheme;
         final textColor = cs.onSurface;
         final labelColor = cs.onSurfaceVariant;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog.adaptive(
-              title: Text(AppLocalizations.of(context).medicatieWijzigen),
-              content: SingleChildScrollView(
-                child: SizedBox(
-                  width: 340,
-                  child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: TextEditingController(text: name),
-                      style: TextStyle(color: textColor),
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context).naamBijvLithium,
-                        labelStyle: TextStyle(color: labelColor),
-                        filled: true,
-                        fillColor: cs.surfaceContainerHighest,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius), borderSide: BorderSide(color: cs.outline)),
+        return OwnedControllers(
+          controllers: [nameController, dosageController],
+          child: StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog.adaptive(
+                title: Text(AppLocalizations.of(context).medicatieWijzigen),
+                content: SingleChildScrollView(
+                  child: SizedBox(
+                    width: 340,
+                    child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextField(
+                        controller: nameController,
+                        style: TextStyle(color: textColor),
+                        decoration: InputDecoration(
+                          labelText: AppLocalizations.of(context).naamBijvLithium,
+                          labelStyle: TextStyle(color: labelColor),
+                          filled: true,
+                          fillColor: cs.surfaceContainerHighest,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius), borderSide: BorderSide(color: cs.outline)),
+                        ),
+                        onChanged: (v) => name = v,
                       ),
-                      onChanged: (v) => name = v,
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(AppLocalizations.of(context).zoNodig, style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),
-                      subtitle: Text(AppLocalizations.of(context).zoNodigUitleg, style: TextStyle(color: labelColor, fontSize: 12)),
-                      value: zoNodig,
-                      onChanged: (value) => setDialogState(() => zoNodig = value),
-                      activeThumbColor: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: TextEditingController(text: dosage > 0 ? dosage.toString() : ''),
-                            style: TextStyle(color: textColor),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(AppLocalizations.of(context).zoNodig, style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),
+                        subtitle: Text(AppLocalizations.of(context).zoNodigUitleg, style: TextStyle(color: labelColor, fontSize: 12)),
+                        value: zoNodig,
+                        onChanged: (value) => setDialogState(() => zoNodig = value),
+                        activeThumbColor: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: dosageController,
+                              style: TextStyle(color: textColor),
                             decoration: InputDecoration(
                               labelText: AppLocalizations.of(context).dosering,
                               labelStyle: TextStyle(color: labelColor),
@@ -628,6 +639,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
               ],
             );
           },
+          ),
         );
       },
     );

@@ -209,6 +209,15 @@ class _DashboardScreenState extends State<DashboardScreen>
         db.getSrmActivitiesRange(startDateStr, endDateStr),
         db.getMedicationConfigs(),
         db.getMedicationSchedules(),
+        db.getMedicationIntakeRange(startDateStr, endDateStr),
+        db.getDagboek(endDateStr).catchError((Object e, StackTrace stack) {
+          AppLogger.warning(
+            'Dagboek vandaag laden mislukt',
+            error: e,
+            stackTrace: stack,
+          );
+          return null;
+        }),
       ]);
 
       final settings = results[0] as Map<String, dynamic>?;
@@ -216,68 +225,64 @@ class _DashboardScreenState extends State<DashboardScreen>
       final weeklyActivities = results[2] as List<Map<String, dynamic>>;
       final medConfigs = results[3] as List<Map<String, dynamic>>;
       final medSchedules = results[4] as List<Map<String, dynamic>>;
+      final allMedicationIntake = results[5] as List<Map<String, dynamic>>;
+      final todayDagboek = results[6] as Map<String, dynamic>?;
+
+      String datumStr(DateTime d) =>
+          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+      // Indexeer eenmalig op datum voor O(1)-lookups in streak en gemiddelden.
+      final dailyLogsByDate = <String, Map<String, dynamic>>{};
+      for (final log in dailyLogs) {
+        final d = log['date']?.toString();
+        if (d != null) dailyLogsByDate.putIfAbsent(d, () => log);
+      }
+      final activitiesByDate = <String, List<Map<String, dynamic>>>{};
+      for (final act in weeklyActivities) {
+        final d = act['date']?.toString();
+        if (d != null) (activitiesByDate[d] ??= []).add(act);
+      }
 
       final todayStr = endDateStr;
-      final todayLog = dailyLogs.where((l) => l['date'] == todayStr).firstOrNull;
-      final todayActs = weeklyActivities.where((a) => a['date'] == todayStr).toList();
+      final todayLog = dailyLogsByDate[todayStr];
+      final todayActs = activitiesByDate[todayStr] ?? const <Map<String, dynamic>>[];
+
+      final medDates = <String>{};
+      final genomenVandaag = <int>{};
+      for (final row in allMedicationIntake) {
+        final rawAantal = row['aantal_ingenomen'];
+        final aantal = rawAantal is num
+            ? rawAantal.toInt()
+            : int.tryParse(rawAantal?.toString() ?? '') ?? 0;
+        if (aantal <= 0) continue;
+        final rowDate = row['date']?.toString() ?? '';
+        if (rowDate.isNotEmpty) medDates.add(rowDate);
+        if (rowDate == todayStr) {
+          final rawId = row['medication_id'];
+          final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
+          if (id != null) genomenVandaag.add(id);
+        }
+      }
 
       final checkinTypesToday = <String>{};
       if (todayLog != null && ochtendGedaan(todayLog)) {
         checkinTypesToday.add('ochtend');
       }
-      try {
-        final intake = await db.getMedicationIntake(todayStr);
-        final hasMed = intake.any((row) {
-          final raw = row['aantal_ingenomen'];
-          final n = raw is int ? raw : int.tryParse(raw?.toString() ?? '') ?? 0;
-          return n > 0;
-        });
-        if (hasMed) checkinTypesToday.add('medicatie');
-      } catch (e, stack) {
-        AppLogger.warning(
-          'Medicatie-inname vandaag laden mislukt',
-          error: e,
-          stackTrace: stack,
-        );
-      }
-      try {
-        final dagboek = await db.getDagboek(todayStr);
-        if (dagboek != null) checkinTypesToday.add('dagboek');
-      } catch (e, stack) {
-        AppLogger.warning(
-          'Dagboek vandaag laden mislukt',
-          error: e,
-          stackTrace: stack,
-        );
-      }
+      if (medDates.contains(todayStr)) checkinTypesToday.add('medicatie');
+      if (todayDagboek != null) checkinTypesToday.add('dagboek');
       if (avondGedaan(todayActs, todayStr)) checkinTypesToday.add('avond');
-
-      final streakLookback = now.subtract(const Duration(days: 14));
-      final streakLookbackStr =
-          '${streakLookback.year}-${streakLookback.month.toString().padLeft(2, '0')}-${streakLookback.day.toString().padLeft(2, '0')}';
-      final allMedicationIntake = await db.getMedicationIntakeRange(
-        streakLookbackStr,
-        endDateStr,
-      );
-      final medDates = <String>{};
-      for (final row in allMedicationIntake) {
-        final raw = row['aantal_ingenomen'];
-        final n = raw is int ? raw : int.tryParse(raw?.toString() ?? '') ?? 0;
-        if (n > 0) medDates.add(row['date']?.toString() ?? '');
-      }
 
       int streak = 0;
       for (int i = 0; i < 14; i++) {
         final d = now.subtract(Duration(days: i));
-        final ds =
-            '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+        final ds = datumStr(d);
         final dayTypes = <String>{};
-        final dayLog = dailyLogs.where((l) => l['date'] == ds).firstOrNull;
+        final dayLog = dailyLogsByDate[ds];
         if (dayLog != null && ochtendGedaan(dayLog)) {
           dayTypes.add('ochtend');
         }
         if (medDates.contains(ds)) dayTypes.add('medicatie');
-        final dayActs = weeklyActivities.where((a) => a['date'] == ds).toList();
+        final dayActs = activitiesByDate[ds] ?? const <Map<String, dynamic>>[];
         if (avondGedaan(dayActs, ds)) {
           dayTypes.add('avond');
         }
@@ -306,9 +311,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         final waarden = <double>[];
         for (int i = vanDagen; i <= totDagen; i++) {
           final d = DateTime(now.year, now.month, now.day - i);
-          final ds =
-              '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-          final v = pick(dailyLogs.where((l) => l['date'] == ds).firstOrNull);
+          final ds = datumStr(d);
+          final v = pick(dailyLogsByDate[ds]);
           if (v != null) waarden.add(v);
         }
         if (waarden.length < 3) return null;
@@ -323,17 +327,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       final vandaagWeekdag = now.weekday;
       final verwachteMeds = <int>{};
       final genomenMeds = <int>{};
-      final intakeVandaag = await db.getMedicationIntake(todayStr);
-      final genomenVandaag = <int>{};
-      for (final row in intakeVandaag) {
-        final rawId = row['medication_id'];
-        final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
-        final rawAantal = row['aantal_ingenomen'];
-        final aantal = rawAantal is num
-            ? rawAantal.toInt()
-            : int.tryParse(rawAantal?.toString() ?? '') ?? 0;
-        if (id != null && aantal > 0) genomenVandaag.add(id);
-      }
       for (final config in medConfigs) {
         final rawId = config['id'];
         final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');

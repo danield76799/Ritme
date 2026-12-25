@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../service_locator.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/owned_controllers.dart';
 import '../generated/l10n/app_localizations.dart';
 
 class VoortekenenScreen extends StatefulWidget {
@@ -414,32 +415,35 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
     final controller = TextEditingController(text: _todaysNotes[cid] ?? '');
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(context).opmerking(signName), style: const TextStyle(fontSize: 16)),
-        content: TextField(
-          controller: controller,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context).beschrijfHoeVoortekenZich,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
+      builder: (ctx) => OwnedControllers(
+        controllers: [controller],
+        child: AlertDialog(
+          title: Text(AppLocalizations.of(context).opmerking(signName), style: const TextStyle(fontSize: 16)),
+          content: TextField(
+            controller: controller,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: AppLocalizations.of(context).beschrijfHoeVoortekenZich,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(AppTheme.smallRadius)),
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(AppLocalizations.of(context).annuleren),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _todaysNotes[cid] = controller.text;
+                });
+                Navigator.pop(ctx);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
+              child: Text(AppLocalizations.of(context).opslaan, style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(AppLocalizations.of(context).annuleren),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                _todaysNotes[cid] = controller.text;
-              });
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primary),
-            child: Text(AppLocalizations.of(context).opslaan, style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
-          ),
-        ],
       ),
     );
   }
