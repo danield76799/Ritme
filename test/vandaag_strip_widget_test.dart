@@ -61,7 +61,7 @@ void main() {
       Column(children: [
         AdherentieHeatmap(dagen: dagen),
         const SizedBox(height: 8),
-        PrnWeekBars(waarden: const [0, 1, 0, 2, 0, 0, 3, 1]),
+        const PrnWeekBars(waarden: [0, 1, 0, 2, 0, 0, 3, 1]),
       ]),
       schaal: 2.0,
     ));

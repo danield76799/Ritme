@@ -1403,17 +1403,17 @@ class _DashboardScreenState extends State<DashboardScreen>
       case '/dagboek': return DagboekScreen(initialDate: _initialDateArg, onClose: closeContainer == null ? null : (saved) => closeContainer(returnValue: saved));
       case '/morning-checkin': return MorningCheckInScreen(initialDate: _initialDateArg, onClose: closeContainer == null ? null : (saved) => closeContainer(returnValue: saved));
       case '/evening-checkin': return EveningCheckInScreen(initialDate: _initialDateArg, onClose: closeContainer == null ? null : (saved) => closeContainer(returnValue: saved));
-      case '/activity': return ActivityScreen();
-      case '/medication': return MedicationScreen();
-      case '/weight': return WeightScreen();
-      case '/appointments': return AppointmentsScreen();
-      case '/voortekenen': return VoortekenenScreen();
-      case '/crisisplan': return CrisisPlanScreen();
-      case '/rapport': return RapportScreen();
-      case '/sleep-detail': return SleepDetailScreen();
-      case '/rhythm-detail': return RhythmDetailScreen();
-      case '/statistics': return StatistiekenScherm();
-      default: return SizedBox.shrink();
+      case '/activity': return const ActivityScreen();
+      case '/medication': return const MedicationScreen();
+      case '/weight': return const WeightScreen();
+      case '/appointments': return const AppointmentsScreen();
+      case '/voortekenen': return const VoortekenenScreen();
+      case '/crisisplan': return const CrisisPlanScreen();
+      case '/rapport': return const RapportScreen();
+      case '/sleep-detail': return const SleepDetailScreen();
+      case '/rhythm-detail': return const RhythmDetailScreen();
+      case '/statistics': return const StatistiekenScherm();
+      default: return const SizedBox.shrink();
     }
   }
 

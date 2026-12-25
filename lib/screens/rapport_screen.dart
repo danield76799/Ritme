@@ -81,7 +81,7 @@ class _RapportScreenState extends State<RapportScreen> {
           children: [
             // Info
             Container(
-              padding: EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(16),
@@ -89,7 +89,7 @@ class _RapportScreenState extends State<RapportScreen> {
               child: Row(
                 children: [
                   Icon(Icons.description_outlined, color: Theme.of(context).colorScheme.primary, size: 32),
-                  SizedBox(width: 14),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       AppLocalizations.of(context).genereerRapportDesc,
@@ -121,7 +121,7 @@ class _RapportScreenState extends State<RapportScreen> {
                 );
               }).toList(),
             ),
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
 
             // Generate button
             SizedBox(
@@ -131,10 +131,10 @@ class _RapportScreenState extends State<RapportScreen> {
                 onPressed: _isGenerating ? null : _generateAndShare,
                 icon: _isGenerating
                     ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Theme.of(context).colorScheme.surface, strokeWidth: 2))
-                    : Icon(Icons.picture_as_pdf, size: 22),
+                    : const Icon(Icons.picture_as_pdf, size: 22),
                 label: Text(
                   _isGenerating ? AppLocalizations.of(context).genereren : AppLocalizations.of(context).genereerDeelRapport,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
@@ -253,14 +253,14 @@ class _RapportScreenState extends State<RapportScreen> {
               Row(
                 children: [
                   Container(width: 4, height: 24, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(2))),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Text(AppLocalizations.of(context).voorbeeld, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyMedium?.color ?? AppTheme.textCharcoal)),
                 ],
               ),
-              SizedBox(height: 12),
+              const SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding: EdgeInsets.all(16),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(16),

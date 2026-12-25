@@ -6,7 +6,7 @@ void main() {
   test('Weekvensters dekken de periode zonder gaten of overlappen', () {
     final now = DateTime(2026, 9, 5); // zaterdag
     const days = 30;
-    final startDate = now.subtract(Duration(days: days));
+    final startDate = now.subtract(const Duration(days: days));
 
     final fullWeeks = (days / 7).ceil(); // 5
     expect(fullWeeks, 5);

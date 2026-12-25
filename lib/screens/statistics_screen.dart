@@ -217,7 +217,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
               margin: const pw.EdgeInsets.only(bottom: 20),
               child: pw.Text(
                 l10n.pdfReportTitle,
-                style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
+                style: const pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
               ),
             );
           },
@@ -263,7 +263,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
             
             // Mood chart data table
             if (rapportLogs.any((l) => l['stemming_hoog'] != null)) ...[
-              pw.Text(l10n.pdfMoodChart, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+              pw.Text(l10n.pdfMoodChart, style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 8),
               pw.Table(
                 border: pw.TableBorder.all(color: PdfColors.grey300),
@@ -282,7 +282,9 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
                     double val = 0;
                     if (raw is num) {
                       val = raw.toDouble();
-                    } else if (raw is String) val = double.tryParse(raw) ?? 0;
+                    } else if (raw is String) {
+                      val = double.tryParse(raw) ?? 0;
+                    }
                     if (val > 10) {
                       val = ((val / 100) * 10 - 5).clamp(-5.0, 5.0);
                     } else {
@@ -303,7 +305,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
             
             // Sleep chart data table
             if (rapportLogs.any((l) => l['sleep_hours'] != null || l['uren_slaap'] != null)) ...[
-              pw.Text(l10n.pdfSleepChart, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+              pw.Text(l10n.pdfSleepChart, style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 8),
               pw.Table(
                 border: pw.TableBorder.all(color: PdfColors.grey300),
@@ -322,13 +324,17 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
                       final raw = log['sleep_hours'];
                       if (raw is num) {
                         sleepVal = raw.toDouble();
-                      } else if (raw is String) sleepVal = double.tryParse(raw);
+                      } else if (raw is String) {
+                        sleepVal = double.tryParse(raw);
+                      }
                     }
                     if (sleepVal == null && log['uren_slaap'] != null) {
                       final raw = log['uren_slaap'];
                       if (raw is num) {
                         sleepVal = raw.toDouble();
-                      } else if (raw is String) sleepVal = double.tryParse(raw);
+                      } else if (raw is String) {
+                        sleepVal = double.tryParse(raw);
+                      }
                     }
                     return pw.TableRow(
                       children: [
@@ -381,7 +387,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
       padding: const pw.EdgeInsets.all(6),
       child: pw.Text(
         text,
-        style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10, color: PdfColors.teal800),
+        style: const pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10, color: PdfColors.teal800),
         textAlign: pw.TextAlign.center,
       ),
     );
@@ -414,24 +420,24 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
           ? Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary))
           : SingleChildScrollView(
               child: Padding(
-                padding: EdgeInsets.all(16.0),
+                padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _bouwPeriodeKiezer(),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     _bouwStemmingGrafiek(),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     _bouwSlaapGrafiek(),
-                    SizedBox(height: 32),
+                    const SizedBox(height: 32),
                     Text(AppLocalizations.of(context).samenvatting, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     GridView.count(
                       crossAxisCount: 2,
                       crossAxisSpacing: 16,
                       mainAxisSpacing: 16,
                       shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
+                      physics: const NeverScrollableScrollPhysics(),
                       children: [
                         // Modus-bewuste tinten (zelfde hues): effen orange/blue/green
                         // zakken in dark mode onder AA op de kaart.
@@ -440,7 +446,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
                         _bouwKpiKaart('$_aantalActiviteiten', AppLocalizations.of(context).activiteitenGelogd, AppTheme.successOn(Theme.of(context).brightness)),
                       ],
                     ),
-                    SizedBox(height: 24),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -553,8 +559,8 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
                 },
               ),
             ),
-            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             bottomTitles: AxisTitles(sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 22,
@@ -618,12 +624,16 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
         dynamic rawSleep = _logs[i]['sleep_hours'];
         if (rawSleep is num) {
           slaapUren = rawSleep.toDouble();
-        } else if (rawSleep is String) slaapUren = double.tryParse(rawSleep);
+        } else if (rawSleep is String) {
+          slaapUren = double.tryParse(rawSleep);
+        }
       } else if (_logs[i]['uren_slaap'] != null) {
         dynamic rawSlaap = _logs[i]['uren_slaap'];
         if (rawSlaap is num) {
           slaapUren = rawSlaap.toDouble();
-        } else if (rawSlaap is String) slaapUren = double.tryParse(rawSlaap);
+        } else if (rawSlaap is String) {
+          slaapUren = double.tryParse(rawSlaap);
+        }
       }
       
       if (slaapUren != null && slaapUren > 0) {
@@ -651,7 +661,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
       child: BarChart(
         BarChartData(
           maxY: 12,
-          gridData: FlGridData(show: false),
+          gridData: const FlGridData(show: false),
           titlesData: FlTitlesData(
             leftTitles: AxisTitles(
               sideTitles: SideTitles(
@@ -665,8 +675,8 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
                 },
               ),
             ),
-            rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             bottomTitles: AxisTitles(sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 22,
@@ -700,18 +710,18 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
     return Container(
       width: double.infinity,
       height: 250,
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
         border: AppTheme.cardBorder(context),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(titel, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color)),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Expanded(child: child),
         ],
       ),
@@ -722,25 +732,25 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
     return Container(
       width: double.infinity,
       height: 160,
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
         border: AppTheme.cardBorder(context),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(titel, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color)),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Expanded(
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.bar_chart, size: 32, color: Theme.of(context).colorScheme.outline),
-                  SizedBox(height: 8),
+                  const SizedBox(height: 8),
                   Text(AppLocalizations.of(context).geenDataBeschikbaar, style: TextStyle(color: Theme.of(context).colorScheme.outline, fontSize: 14)),
                 ],
               ),
@@ -753,18 +763,18 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
 
   Widget _bouwKpiKaart(String value, String label, Color color) {
     return Container(
-      padding: EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
         border: AppTheme.cardBorder(context),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: color)),
-          SizedBox(height: 4),
+          const SizedBox(height: 4),
           Text(label, style: TextStyle(fontSize: 13, color: Theme.of(context).textTheme.bodyMedium?.color), textAlign: TextAlign.center),
         ],
       ),

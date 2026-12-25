@@ -34,10 +34,10 @@ class AppTheme {
   static const Color darkTextSecondary = Color(0xFFB8C5C8);
 
   // Status colors - high contrast versions
-  static Color success = Color(0xFF2E7D32);
-  static Color warning = Color(0xFFED6C02);
-  static Color error = Color(0xFFD32F2F);
-  static Color info = Color(0xFF0277BD);
+  static Color success = const Color(0xFF2E7D32);
+  static Color warning = const Color(0xFFED6C02);
+  static Color error = const Color(0xFFD32F2F);
+  static Color info = const Color(0xFF0277BD);
 
   static double borderRadius = 16.0;
   static double largeRadius = 24.0;
@@ -218,7 +218,7 @@ class AppTheme {
           letterSpacing: -0.3,
         )),
         iconTheme: const IconThemeData(color: textCharcoal),
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           // De pagina is LICHT, dus de statusbar-iconen moeten donker zijn.
           // Met Brightness.light (de oude waarde voor de donkere balk) waren
@@ -252,7 +252,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -269,7 +269,7 @@ class AppTheme {
         ),
         margin: EdgeInsets.zero,
       ),
-      dividerTheme: DividerThemeData(
+      dividerTheme: const DividerThemeData(
         color: dividerColor,
         thickness: 1,
         space: 1,
@@ -289,14 +289,14 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: medicalTeal, width: 2),
         ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        labelStyle: TextStyle(color: textMedium),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        labelStyle: const TextStyle(color: textMedium),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: backgroundColor,
         selectedColor: medicalTeal.withValues(alpha: 0.15),
-        labelStyle: TextStyle(color: textCharcoal),
-        side: BorderSide(color: dividerColor),
+        labelStyle: const TextStyle(color: textCharcoal),
+        side: const BorderSide(color: dividerColor),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
@@ -316,7 +316,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         backgroundColor: textCharcoal,
-        contentTextStyle: TextStyle(color: Colors.white),
+        contentTextStyle: const TextStyle(color: Colors.white),
       ),
       textTheme: manropeTextTheme(base.textTheme).copyWith(
         displayLarge: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700, color: textCharcoal, letterSpacing: -0.5),
@@ -371,7 +371,7 @@ class AppTheme {
           letterSpacing: -0.3,
         )),
         iconTheme: const IconThemeData(color: darkText),
-        systemOverlayStyle: SystemUiOverlayStyle(
+        systemOverlayStyle: const SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           // De pagina is DONKER, dus de statusbar-iconen moeten licht zijn.
           statusBarIconBrightness: Brightness.light,
@@ -444,13 +444,13 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         backgroundColor: medicalTealLight,
-        contentTextStyle: TextStyle(color: darkBackground, fontWeight: FontWeight.w500),
+        contentTextStyle: const TextStyle(color: darkBackground, fontWeight: FontWeight.w500),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: darkCard,
         selectedColor: medicalTealLight.withValues(alpha: 0.25),
-        labelStyle: TextStyle(color: darkText),
-        side: BorderSide(color: medicalTealDark),
+        labelStyle: const TextStyle(color: darkText),
+        side: const BorderSide(color: medicalTealDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
@@ -475,12 +475,12 @@ class AppTheme {
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       ),
-      dialogTheme: DialogThemeData(
+      dialogTheme: const DialogThemeData(
         backgroundColor: darkSurface,
-        titleTextStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: darkText),
-        contentTextStyle: const TextStyle(fontSize: 15, color: darkText, height: 1.5),
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: darkText),
+        contentTextStyle: TextStyle(fontSize: 15, color: darkText, height: 1.5),
       ),
-      dividerTheme: DividerThemeData(
+      dividerTheme: const DividerThemeData(
         color: Color(0xFF2E4046),
         thickness: 1,
         space: 1,
@@ -504,7 +504,7 @@ class AppTheme {
   /// Met de oude [medicalTeal] -> [medicalTealDark] zakte de datumregel
   /// (15sp, 85% opacity) naar 3.31:1. Deze lichtere teal-paar houdt de
   /// merkidentiteit en haalt >=4.9:1 op beide uiteinden.
-  static LinearGradient get brandGradient => LinearGradient(
+  static LinearGradient get brandGradient => const LinearGradient(
     colors: [medicalTealLight, medicalTeal],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -518,7 +518,7 @@ class AppTheme {
   /// (#0D1117 / #161B22 / #1C232B). Deze loopt van een teal-getinte
   /// bovenkant naar de donkere kaarttoon, zodat de kaart in het donkere
   /// palet zweeft in plaats van ernaast te staan.
-  static LinearGradient get darkHeroGradient => LinearGradient(
+  static LinearGradient get darkHeroGradient => const LinearGradient(
     colors: [Color(0xFF1B3A42), Color(0xFF11222A)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

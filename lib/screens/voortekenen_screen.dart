@@ -255,7 +255,7 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
                       AppLocalizations.of(context).kopieerVorigeDag(_lastDate ?? ''),
                       style: TextStyle(color: AppTheme.infoOn(Theme.of(context).brightness), fontSize: 13),
                     ),
-                    SizedBox(height: 12),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -293,14 +293,14 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
                       _categoryLabel(category),
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _categoryColor(category)),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                   ],
                   _buildCheckItem(item, isPresent, cid, log?['severity'] ?? 1),
                 ],
               );
             }),
 
-            SizedBox(height: 24),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -313,10 +313,10 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
                 ),
                 child: _isSaving
                     ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Theme.of(context).colorScheme.surface, strokeWidth: 2))
-                    : Text(AppLocalizations.of(context).opslaan, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : Text(AppLocalizations.of(context).opslaan, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
-            SizedBox(height: 80),
+            const SizedBox(height: 80),
           ],
         ),
       ),
@@ -325,7 +325,7 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
 
   Widget _buildCheckItem(Map<String, dynamic> item, bool isPresent, int cid, int severity) {
     return Container(
-      margin: EdgeInsets.only(bottom: 6),
+      margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
         color: isPresent
             ? AppTheme.streakText(Theme.of(context).brightness).withValues(alpha: 0.10)
@@ -349,14 +349,14 @@ class _VoortekenenScreenState extends State<VoortekenenScreen> {
           });
         },
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               Icon(
                 isPresent ? Icons.check_box : Icons.check_box_outline_blank,
                 color: isPresent ? AppTheme.streakText(Theme.of(context).brightness) : Theme.of(context).colorScheme.outline,
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   item['sign'] as String,

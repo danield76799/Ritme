@@ -35,7 +35,7 @@ pw.Widget _paragraaf(String regel, {double grootte = 11}) {
     }
     kinderen.add(pw.TextSpan(
       text: m.group(1),
-      style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+      style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
     ));
     pos = m.end;
   }
@@ -135,7 +135,7 @@ List<pw.Widget> markdownNaarPdf(String markdown) {
               pw.Text(
                 // Emoji renderen niet in de PDF-font: netjes strippen.
                 sanitizeVoorPdf(RapportStrings().correlationAnalysisTitle),
-                style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900),
+                style: const pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900),
               ),
               pw.SizedBox(height: 8),
               ...correlationBoxContent,
@@ -156,7 +156,7 @@ List<pw.Widget> markdownNaarPdf(String markdown) {
           padding: const pw.EdgeInsets.only(top: 12, bottom: 6),
           child: pw.Text(
             title,
-            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
+            style: const pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal800),
           ),
         ));
         i++;
@@ -232,7 +232,7 @@ List<pw.Widget> markdownNaarPdf(String markdown) {
           pw.Text(
             // Emoji renderen niet in de PDF-font: netjes strippen.
             sanitizeVoorPdf(RapportStrings().correlationAnalysisTitle),
-            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900),
+            style: const pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.teal900),
           ),
           pw.SizedBox(height: 8),
           ...correlationBoxContent,
@@ -263,7 +263,7 @@ Future<Uint8List> bouwRapportPdf({
             margin: const pw.EdgeInsets.only(bottom: 5),
             child: pw.Text(
               titel,
-              style: pw.TextStyle(
+              style: const pw.TextStyle(
                   fontSize: 22,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColors.teal900),

@@ -31,7 +31,7 @@ void main() {
         final dagen = [
           for (final week in weken)
             for (final dag in week)
-              if (dag != null) dag,
+              ?dag,
         ];
         final verwacht = DateTime(maand.year, maand.month + 1, 0).day;
         expect(dagen, hasLength(verwacht));

@@ -327,7 +327,7 @@ class _MoodAssessmentScreenState extends State<MoodAssessmentScreen> {
                       child: ElevatedButton(
                         onPressed: _canProceed()
                             ? () {
-                                final lastQuestion = 4;
+                                const lastQuestion = 4;
                                 if (_step == lastQuestion) {
                                   _finish();
                                 } else {
@@ -1356,16 +1356,16 @@ class _MoodGaugePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = strokeWidth
-      ..shader = SweepGradient(
+      ..shader = const SweepGradient(
         startAngle: startAngle,
         endAngle: startAngle + sweep,
-        colors: const [
+        colors: [
           Color(0xFF3F51B5),
           Color(0xFF26A69A),
           Color(0xFFF9A825),
           Color(0xFFE53935),
         ],
-        stops: const [0.0, 0.38, 0.66, 1.0],
+        stops: [0.0, 0.38, 0.66, 1.0],
       ).createShader(rect);
     canvas.drawArc(rect, startAngle, sweep * progress, false, arc);
 
