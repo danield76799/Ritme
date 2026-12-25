@@ -11,14 +11,13 @@
 // `{var}` niet in de EN-template bestaat.
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
 
 String _codeBestand(String pad) {
-  final zonderBlok = File(pad)
-      .readAsStringSync()
+  final zonderBlok = leesLibraryBron(pad)
       .replaceAll(RegExp(r'/\\*[\\s\\S]*?\\*/'), '');
   return zonderBlok
       .split('\n')
@@ -27,7 +26,7 @@ String _codeBestand(String pad) {
 }
 
 Map<String, dynamic> _arb(String naam) => json.decode(
-      File('lib/l10n/$naam').readAsStringSync(),
+      leesLibraryBron('lib/l10n/$naam'),
     ) as Map<String, dynamic>;
 
 void main() {

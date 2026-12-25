@@ -20,16 +20,16 @@
 // 4. ID-BOTSING. (id*100)%100000 kon met medicatie-IDs botsen. Nu eigen
 //    range 1000-9999.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:ritme/database/hive_database_helper.dart';
+import 'test_bron_helper.dart';
 
 /// Broncode zonder commentaar.
 String _code(String pad) {
   final zonderBlok =
-      File(pad).readAsStringSync().replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+      leesLibraryBron(pad).replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
   return zonderBlok
       .split('\n')
       .map((regel) => regel.replaceAll(RegExp(r'//.*$'), ''))

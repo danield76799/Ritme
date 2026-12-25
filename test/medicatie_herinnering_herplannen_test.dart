@@ -12,13 +12,13 @@
 // CheckinStatus.dateKey — die moeten blijven matchen, ook voor
 // enkelligcijferige maanden/dagen.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ritme/utils/checkin_status.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 /// De tekst van één methode uit de bron (tot de volgende declaratie).
 String _methode(String bron, String naam) {

@@ -12,8 +12,6 @@
 // 3. De dashboardtegels krijgen een subtiele tint van hun eigen accent.
 // 4. De weekstrip bestaat en zit onder de datumkop: de dag kiezen hoeft
 //    niet meer via een dialoog.
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -24,12 +22,12 @@ import 'package:ritme/screens/dashboard_screen.dart';
 import 'package:ritme/service_locator.dart';
 import 'package:ritme/theme/app_theme.dart';
 import 'package:ritme/widgets/week_strip.dart';
+import 'test_bron_helper.dart';
 
 /// De bron van het dashboard, zonder commentaarregels (die kunnen het
 /// een of andere tekenreeks noemen).
 String _bronZonderCommentaar(String pad) {
-  return File(pad)
-      .readAsStringSync()
+  return leesLibraryBron(pad)
       .split('\n')
       .where((l) => !l.trimLeft().startsWith('//'))
       .join('\n');

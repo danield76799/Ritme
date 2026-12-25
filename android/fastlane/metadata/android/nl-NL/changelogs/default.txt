@@ -1,0 +1,5 @@
+• Betere privacy: lokale gegevens worden nu versleuteld opgeslagen (AES-256) en back-ups kun je optioneel beveiligen met een eigen wachtwoord.
+• Betrouwbaardere herinneringen: meldingen voor medicatie, check-ins en afspraken zijn bijgewerkt naar de nieuwste versie.
+• Sneller opstarten en een vlotter dashboard.
+• Duidelijkere grafieken met periodekiezer en verbeterde PDF-rapporten.
+• Diverse stabiliteits- en geheugenverbeteringen onder de motorkap.

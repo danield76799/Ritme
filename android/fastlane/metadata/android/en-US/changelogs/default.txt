@@ -1,0 +1,5 @@
+• Stronger privacy: local data is now stored with AES-256 encryption, and backups can optionally be protected with your own password.
+• More reliable reminders: notifications for medication, check-ins, and appointments have been updated to the latest version.
+• Faster startup and smoother dashboard loading.
+• Clearer charts with period filters and improved PDF reports.
+• Under-the-hood stability and memory improvements.

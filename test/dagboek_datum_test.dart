@@ -14,11 +14,11 @@
 // truncateert dat naar 0 dagen, waarna een dag uit het verleden als vandaag
 // gold. De regel vergelijkt nu de dag zelf.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ritme/utils/datum_sleutel.dart';
+import 'test_bron_helper.dart';
 
 void main() {
   group('dagboekDatumArgument', () {
@@ -140,9 +140,7 @@ void main() {
 
   group('broncode', () {
     test('het dashboard geeft de geselecteerde dag aan het dagboek mee', () {
-      final inhoud = File(
-        'lib/screens/dashboard_screen.dart',
-      ).readAsStringSync();
+      final inhoud = leesLibraryBron('lib/screens/dashboard_screen.dart');
       expect(
         inhoud.contains(
           "case '/dagboek': return DagboekScreen(initialDate: _initialDateArg,",
@@ -155,9 +153,7 @@ void main() {
     });
 
     test('de dag wordt niet meer uit een Duration afgeleid', () {
-      final inhoud = File(
-        'lib/screens/dashboard_screen.dart',
-      ).readAsStringSync();
+      final inhoud = leesLibraryBron('lib/screens/dashboard_screen.dart');
       expect(
         inhoud.contains('_selectedDate.difference('),
         isFalse,
@@ -168,9 +164,7 @@ void main() {
     });
 
     test('de datumkop gebruikt dezelfde dagtelling', () {
-      final inhoud = File(
-        'lib/screens/dashboard_screen.dart',
-      ).readAsStringSync();
+      final inhoud = leesLibraryBron('lib/screens/dashboard_screen.dart');
       expect(
         inhoud.contains('final diff = dagenVerschil(_selectedDate);'),
         isTrue,
@@ -179,9 +173,7 @@ void main() {
     });
 
     test('de check-ins krijgen dezelfde dag mee als het dagboek', () {
-      final inhoud = File(
-        'lib/screens/dashboard_screen.dart',
-      ).readAsStringSync();
+      final inhoud = leesLibraryBron('lib/screens/dashboard_screen.dart');
       for (final scherm in [
         'DagboekScreen(initialDate: _initialDateArg',
         'MorningCheckInScreen(initialDate: _initialDateArg',

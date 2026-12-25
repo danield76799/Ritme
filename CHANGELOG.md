@@ -1,6 +1,15 @@
-# Onontwikkeld
+# Ritme v1.5.0
+
+## Privacy en beveiliging
+- **Versleutelde lokale opslag (AES-256)** — alle lokale gegevens worden versleuteld opgeslagen met een sleutel in de beveiligde opslag van het toestel, inclusief automatische migratie van bestaande gegevens.
+- **Optioneel wachtwoord op back-ups** — back-ups kunnen nu worden versleuteld met een eigen wachtwoord (PBKDF2 + AES-256-CBC + HMAC).
+- **Android-beveiliging** — `android:allowBackup="false"`, schermbeveiliging (`FLAG_SECURE`), PBKDF2-PIN met pogingslimiet en automatische vergrendeling.
 
 ## Verbeteringen
+- **Herinneringen en meldingen bijgewerkt** — `flutter_local_notifications` (^23.2.0) en `timezone` (^0.11.2) geüpgraded naar de nieuwste versies.
+- **Sneller opstarten en vlotter dashboard** — achtergrondinitialisatie verplaatst naar na het starten van de app en dashboard-laden geparallelliseerd.
+- **Betere onderhoudbaarheid en geheugenbeheer** — grote schermen en services opgesplitst in overzichtelijke onderdelen, controller-leks opgelost en afhankelijkheden bijgewerkt.
+- **Play Store release-notes en beschrijvingen** — NL/EN beschrijvingen geactualiseerd en automatische release-notes toegevoegd aan de Play Store-upload.
 - **Help-scherm volledig vertaald** — het scherm had 35 hardcoded
   `isDutch ? '…' : '…'`-blokken. Daardoor bestonden er maar twee talen en stond
   de tekst buiten de arb-bestanden. Nu komen alle teksten uit

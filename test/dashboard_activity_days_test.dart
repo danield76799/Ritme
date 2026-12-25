@@ -10,16 +10,16 @@
 // Deze test borgt dat die tegel niet terugsluipt: hij zou opnieuw voor twee
 // concurrerende cijfers over dezelfde data zorgen.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
 void main() {
   group('De dubbele activiteitentegel is verwijderd', () {
     late String dashboard;
 
     setUpAll(() {
-      dashboard = File('lib/screens/dashboard_screen.dart').readAsStringSync();
+      dashboard = leesLibraryBron('lib/screens/dashboard_screen.dart');
     });
 
     test('de kaartfunctie bestaat niet meer', () {

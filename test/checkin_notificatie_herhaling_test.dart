@@ -19,11 +19,11 @@
 //     volgende resume pusht het check-in scherm opnieuw — een leeg scherm
 //     (Stap 1 van 6) met een terug-pijl.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 /// Body van initialize(), tot de volgende methode op hetzelfde niveau.
 String _initBody(String helper) {

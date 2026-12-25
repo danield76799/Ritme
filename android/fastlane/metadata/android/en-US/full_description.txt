@@ -1,21 +1,14 @@
-Ritme supports daily tracking of your social rhythm: mood, activities, medication, sleep, appointments, weight, and reports. Everything stays on your device, protected with a PIN and optional biometric unlock.
+Ritme helps you track your daily social rhythm: mood, sleep, activities, medication, appointments, weight, and reports. Everything stays on your device, stored with encryption and protected by a PIN and optional biometric unlock.
 
-What Ritme does
-- Morning and evening mood checks with chips for activities, energy, and sleep
-- Medication planner with reminders on clock time or SRT time
-- Appointments, crisis plan with key contacts, diary, and voortekeningen
-- Statistics and reports to spot patterns
-- Biometric authentication with PIN fallback
+Features
+- Morning and evening check-ins for mood, energy, sleep, and bedtime
+- Medication planner with scheduled reminders and a clear intake overview
+- Appointments with reminders, crisis plan with key contacts, diary, and early warning signs
+- Statistics with period filters (7, 14, 30 days, or all), weekly overview, and PDF reports to spot patterns
+- Local backups (optionally encrypted with your own password) to safely switch devices
 
-Privacy
-No account required. Ritme stores data locally with Hive (Android) and SQLite (iOS). Notifications run on the device itself - no tracking.
+Privacy and security
+No account and no cloud required. Ritme stores your data locally with AES-256 encryption, PIN protection, optional biometric unlock, auto-lock, and screen privacy. Notifications run directly on your device — no tracking and no ads.
 
 Who it is for
-Built for people who want to monitor their rhythm, including in guided care. Ritme is self-observation and replaces no medical advice - always consult your care team for medication and treatment questions.
-
-At a glance
-- Dashboard with average mood and sleep chart
-- Medication overview with reminders
-- Appointments calendar with alerts
-- Weight page with goals
-- Report export
+Built for anyone who wants to monitor their daily rhythm and mood, on their own or alongside guided care. Ritme is a self-observation tool and does not replace medical advice — always consult your care team for medication and treatment questions.

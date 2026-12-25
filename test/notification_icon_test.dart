@@ -11,8 +11,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 void main() {
   group('R8 mag het notificatie-icoon niet wegstrippen', () {

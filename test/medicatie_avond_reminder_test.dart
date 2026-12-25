@@ -7,11 +7,11 @@
 //  - de herinnering wordt direct geannuleerd voordat opnieuw wordt gepland;
 //  - ook de widget-route herplant na het vastleggen van een inname.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 void main() {
   group('notificatie-actie werkt ook als de app niet actief is', () {

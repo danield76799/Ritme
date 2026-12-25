@@ -3,12 +3,12 @@
 // De melding is standaard om 18:30 gepland, slaat een dag over zodra de
 // bedtijd al bekend is, en opent het korte invulscherm via /bedtime.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritme/utils/notif_strings.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 void main() {
   test('de bedtijdmelding stelt de slaapvraag', () {

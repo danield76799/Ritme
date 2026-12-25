@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritme/services/backup_service.dart';
+import 'test_bron_helper.dart';
 
 void main() {
   final nu = DateTime(2026, 9, 15, 8, 0); // di, week 38
@@ -338,7 +339,7 @@ void main() {
       // Regressie 09-2026: op moderne Android (scoped storage) gooide
       // writeAsString naar Downloads — elke opstart faalde stil en er kwam
       // nooit een backup ("nog nooit"). Nu: pogingen-lus met terugval.
-      final code = File('lib/services/backup_service.dart').readAsStringSync();
+      final code = leesLibraryBron('lib/services/backup_service.dart');
       final start = code.indexOf('saveLocalBackup({bool auto');
       expect(start, greaterThan(-1));
       final stop = code.indexOf('ruimOudeAutoBackupsOp(Directory dir', start);
@@ -355,7 +356,7 @@ void main() {
     });
 
     test('mislukte auto-backup wordt gelogd, niet stilgeslikt', () {
-      final code = File('lib/services/backup_service.dart').readAsStringSync();
+      final code = leesLibraryBron('lib/services/backup_service.dart');
       expect(code.contains('AppLogger.error'), isTrue);
     });
   });
@@ -363,7 +364,7 @@ void main() {
   group('SAF-backupmap: gekozen map eerst (structuur)', () {
     test('saveLocalBackup probeert de SAF-map vóór Downloads', () {
       // Zonder gekozen map overleeft de backup de-installatie niet.
-      final code = File('lib/services/backup_service.dart').readAsStringSync();
+      final code = leesLibraryBron('lib/services/backup_service.dart');
       final saf = code.indexOf('BackupMapService.schrijf(');
       final downloads = code.indexOf('/storage/emulated/0/Download');
       expect(saf, greaterThan(-1));
@@ -374,7 +375,7 @@ void main() {
 
     test('mapkeuze wordt bewaard (uri + naam) en wisbaar', () {
       final code =
-          File('lib/services/backup_map_service.dart').readAsStringSync();
+          leesLibraryBron('lib/services/backup_map_service.dart');
       expect(code.contains('pickDirectory'), isTrue);
       expect(code.contains('persistablePermission'), isTrue,
           reason: 'toestemming overleeft herstarts (staat default aan)');
@@ -386,7 +387,7 @@ void main() {
 
     test('instellingen tonen de map of waarschuwen', () {
       final code =
-          File('lib/screens/settings_screen.dart').readAsStringSync();
+          leesLibraryBron('lib/screens/settings_screen.dart');
       expect(code.contains('backupMapTitel'), isTrue);
       expect(code.contains('geenMapUitleg'), isTrue,
           reason: 'zonder map: backup weg bij verwijderen');
@@ -398,11 +399,11 @@ void main() {
       // is solide, dus de stilte zat in onze UI. Nu: fouttekst in een rode
       // balk, en bij lege naam de uri-staart in plaats van "Niet gekozen".
       final service =
-          File('lib/services/backup_map_service.dart').readAsStringSync();
+          leesLibraryBron('lib/services/backup_map_service.dart');
       expect(service.contains('fout: e.toString()'), isTrue,
           reason: 'fouttekst gaat mee terug naar de UI');
       final scherm =
-          File('lib/screens/settings_screen.dart').readAsStringSync();
+          leesLibraryBron('lib/screens/settings_screen.dart');
       expect(scherm.contains('uitslag.fout'), isTrue,
           reason: 'rode balk bij falen');
       expect(scherm.contains('mapWeergave'), isTrue,
