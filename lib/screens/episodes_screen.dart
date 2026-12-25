@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../service_locator.dart';
+import '../widgets/owned_controllers.dart';
 import '../generated/l10n/app_localizations.dart';
 
 class EpisodesScreen extends StatefulWidget {
@@ -82,8 +83,10 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Container(
+      builder: (ctx) => OwnedControllers(
+        controllers: [startController],
+        child: StatefulBuilder(
+          builder: (ctx, setModalState) => Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
@@ -164,6 +167,7 @@ class _EpisodesScreenState extends State<EpisodesScreen> {
               const SizedBox(height: 20),
             ],
           ),
+        ),
         ),
       ),
     );
