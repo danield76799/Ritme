@@ -14,17 +14,16 @@
 //    vandaag, waardoor een datum ouder dan 6 dagen buiten zijn eigen range
 //    viel. Nu: weekVenster(datum) eindigt op de bekeken datum.
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritme/screens/dashboard_screen.dart'
     show ochtendGedaan, avondGedaan, weekVenster;
+import 'test_bron_helper.dart';
 
 /// Broncode zonder commentaar: de uitleg bij een fix citeert bewust de oude
 /// code, en daar mag een structuurtest niet op stuklopen.
 String _code(String pad) {
   final zonderBlok =
-      File(pad).readAsStringSync().replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+      leesLibraryBron(pad).replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
   return zonderBlok
       .split('\n')
       .map((regel) => regel.replaceAll(RegExp(r'//.*$'), ''))

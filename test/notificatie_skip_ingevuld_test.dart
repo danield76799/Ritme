@@ -3,11 +3,11 @@
 // hoort geen herinnering meer voor vandaag. De notificaties mogen pas
 // weer van morgen af aan plannen — nooit vandaag alsnog pingen.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 void main() {
   late String helper;

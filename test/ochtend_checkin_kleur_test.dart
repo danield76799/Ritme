@@ -13,13 +13,13 @@
 //    geen klinische drempels aan). Flow is nu 4 stappen; sleep_quality wordt
 //    merge-preserving in daily_log bewaard en in het overzicht getoond.
 
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritme/screens/morning_checkin_screen.dart' show kwaliteitKleur;
 import 'package:ritme/utils/checkin_colors.dart';
+import 'test_bron_helper.dart';
 
 double _luminance(Color c) {
   double channel(double v) =>
@@ -37,7 +37,7 @@ double _contrast(Color a, Color b) {
 /// code, en daar mag een structuurtest niet op stuklopen.
 String _code(String pad) {
   final zonderBlok =
-      File(pad).readAsStringSync().replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+      leesLibraryBron(pad).replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
   return zonderBlok
       .split('\n')
       .map((regel) => regel.replaceAll(RegExp(r'//.*$'), ''))

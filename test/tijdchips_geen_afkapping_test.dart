@@ -31,6 +31,7 @@ import 'package:ritme/generated/l10n/app_localizations.dart';
 import 'package:ritme/screens/dashboard_screen.dart';
 import 'package:ritme/service_locator.dart';
 import 'package:ritme/theme/app_theme.dart';
+import 'test_bron_helper.dart';
 
 const _boxen = [
   'settings', 'daily_logs', 'srm_activities', 'mood_assessment',
@@ -156,7 +157,7 @@ void main() {
   ) async {
     // Structurele borging: Expanded deelde de breedte in tweeën, waardoor
     // krimp onvermijdelijk was. Wrap laat de natuurlijke breedte intact.
-    final bron = File('lib/screens/dashboard_screen.dart').readAsStringSync();
+    final bron = leesLibraryBron('lib/screens/dashboard_screen.dart');
     final zonderCommentaar = bron
         .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
         .split('\n')
@@ -176,7 +177,7 @@ void main() {
   });
 
   testWidgets('de chip zelf krimpt niet meer met ellipsis', (t) async {
-    final bron = File('lib/screens/dashboard_screen.dart').readAsStringSync();
+    final bron = leesLibraryBron('lib/screens/dashboard_screen.dart');
     final zonderCommentaar = bron
         .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
         .split('\n')

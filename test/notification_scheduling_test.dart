@@ -7,12 +7,12 @@
 // Deze tests leggen de volgorde en de bijbehorende afspraken vast, zodat de
 // meldingen niet opnieuw stil kunnen verdwijnen.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
 /// Leest een bestand uit de project-root.
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 /// Geeft de body van rescheduleAllMedicationReminders() terug.
 ///

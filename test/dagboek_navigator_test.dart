@@ -15,12 +15,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
 /// Broncode zonder commentaar: de uitleg bij een fix citeert bewust de oude
 /// code, en daar mag een structuurtest niet op stuklopen.
 String _code(String pad) {
   final zonderBlok =
-      File(pad).readAsStringSync().replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
+      leesLibraryBron(pad).replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '');
   return zonderBlok
       .split('\n')
       .map((regel) => regel.replaceAll(RegExp(r'//.*$'), ''))

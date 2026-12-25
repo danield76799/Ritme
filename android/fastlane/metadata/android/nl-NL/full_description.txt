@@ -1,21 +1,14 @@
-Ritme ondersteunt het dagelijks bijhouden van je sociale ritme: stemming, activiteiten, medicatie, slaap, afspraken, gewicht en rapportages. Gegevens blijven op je toestel, opgeborgen met een pincode en optioneel biometrische ontgrendeling.
+Ritme ondersteunt het dagelijks bijhouden van je sociale ritme: stemming, slaap, activiteiten, medicatie, afspraken, gewicht en rapportages. Alle gegevens blijven op je eigen toestel, versleuteld opgeslagen en beveiligd met een pincode en optioneel biometrische ontgrendeling.
 
 Functies
-- Stemming en SRT-check-ins met chips voor activiteiten, energie en slaap
-- Medicatieplanner met herinneringen op klok of SRT-tijd, plus voortnemingsoverzicht
-- Agenda met afspraken, crisisplan met vaste contacten, dagboek en voortekenen
-- Statistieken en rapporten om patronen te herkennen
-- Biometrische authenticatie met pincode als terugval
+- Ochtend- en avondcheck-ins voor stemming, energie, slaap en bedtijd
+- Medicatieplanner met herinneringen op vaste tijden en duidelijk innameoverzicht
+- Agenda met afspraken en herinneringen, crisisplan met vaste contacten, dagboek en voortekenen
+- Statistieken per periode (7, 14, 30 dagen of alles), weekoverzicht en PDF-rapporten om patronen te herkennen
+- Lokale back-ups (optioneel versleuteld met eigen wachtwoord) om veilig te wisselen van toestel
 
-Privacy
-Geen account nodig. Ritme gebruikt lokaal Hive en SQLite. Meldingen worden op het apparaat zelf afgehandeld, er is geen tracking.
+Privacy en beveiliging
+Geen account en geen cloud nodig. Ritme slaat al je gegevens lokaal en versleuteld (AES-256) op je toestel op, met pincode, optioneel biometrie, automatische vergrendeling en schermbeveiliging. Meldingen worden op het apparaat zelf afgehandeld — er is geen tracking of reclame.
 
 Voor wie
-Bedoeld voor mensen die hun ritme willen monitoren, inclusief in begeleiding. Ritme is zelfobservatie en vervangt geen medisch advies: raadpleeg bij medicatie- en behandelsvragen steeds je zorggroep.
-
-Inhoud in één oogopslag
-- Dashboard met gemiddelde stemming en slaapgrafiek
-- Medicatieoverzicht met herinneringen en voortneming
-- Afsprakenagenda met waarschuwingen
-- Gewichtspagina met doelwaarden
-- Export van rapportages
+Bedoeld voor mensen die hun ritme en stemming willen monitoren, al dan niet samen met een behandelaar. Ritme is een hulpmiddel voor zelfobservatie en vervangt geen medisch advies: raadpleeg bij medicatie- en behandelvragen altijd je zorgverlener.

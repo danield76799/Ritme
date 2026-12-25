@@ -9,11 +9,11 @@
 // je de dosis had afgevinkt, en de "Genomen"-actie noteerde de intake onder
 // de verkeerde id.
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 void main() {
   late String helper;

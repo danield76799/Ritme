@@ -12,12 +12,12 @@
 //    morgen. Dat is correct, maar zonder terugkoppeling lijkt het op een
 //    storing: de gebruiker kiest 19:30 om 19:34 en er gebeurt "niets".
 
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ritme/services/notification_helper.dart';
+import 'test_bron_helper.dart';
 
-String _bron(String pad) => File(pad).readAsStringSync();
+String _bron(String pad) => leesLibraryBron(pad);
 
 void main() {
   group('volgendeMoment kiest vandaag of morgen', () {

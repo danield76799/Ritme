@@ -42,7 +42,29 @@ def build_service():
     return build("androidpublisher", "v3", credentials=creds, cache_discovery=False)
 
 
-def _upload_once(service, aab, package, track, status, name):
+from pathlib import Path
+
+
+def load_release_notes(metadata_dir="android/fastlane/metadata/android", max_chars=500):
+    """Lees release-notes per taal uit fastlane metadata (max 500 tekens per Play Store-limiet)."""
+    base = Path(metadata_dir)
+    if not base.is_dir():
+        return []
+    notes = []
+    for locale_dir in sorted(base.iterdir()):
+        changelog = locale_dir / "changelogs" / "default.txt"
+        if not changelog.is_file():
+            continue
+        text = changelog.read_text(encoding="utf-8").strip()
+        if not text:
+            continue
+        if len(text) > max_chars:
+            text = text[: max_chars - 1].rstrip() + "…"
+        notes.append({"language": locale_dir.name, "text": text})
+    return notes
+
+
+def _upload_once(service, aab, package, track, status, name, release_notes=None):
     edit_id = (
         service.edits().insert(body={}, packageName=package).execute()["id"]
     )
@@ -60,19 +82,21 @@ def _upload_once(service, aab, package, track, status, name):
     )
     version_code = bundle["versionCode"]
 
+    release_body = {
+        "versionCodes": [str(version_code)],
+        "status": status,
+        "name": name or f"Ritme {version_code}",
+    }
+    if release_notes:
+        release_body["releaseNotes"] = release_notes
+
     service.edits().tracks().update(
         packageName=package,
         editId=edit_id,
         track=track,
         body={
             "track": track,
-            "releases": [
-                {
-                    "versionCodes": [str(version_code)],
-                    "status": status,
-                    "name": name or f"Ritme {version_code}",
-                }
-            ],
+            "releases": [release_body],
         },
     ).execute()
 
@@ -92,15 +116,20 @@ def _upload_once(service, aab, package, track, status, name):
     return version_code
 
 
-def upload(aab, package, track, status, name, pogingen=3):
+def upload(aab, package, track, status, name, pogingen=3, metadata_dir="android/fastlane/metadata/android"):
     service = build_service()
     if service is None:
         return 2
 
+    release_notes = load_release_notes(metadata_dir)
+    if release_notes:
+        langs = ", ".join(n["language"] for n in release_notes)
+        print(f"Release notes geladen voor: {langs}")
+
     laatste = None
     for poging in range(1, pogingen + 1):
         try:
-            _upload_once(service, aab, package, track, status, name)
+            _upload_once(service, aab, package, track, status, name, release_notes=release_notes)
             return 0
         except (TimeoutError, OSError) as e:
             # Netwerkstoringen (timeout, reset) zijn vaak tijdelijk; een
@@ -120,8 +149,16 @@ def main():
     ap.add_argument("--track", default="internal", choices=["internal", "alpha", "beta", "production"])
     ap.add_argument("--status", default="completed", choices=["draft", "completed", "halted", "inProgress"])
     ap.add_argument("--name", default="")
+    ap.add_argument("--metadata-dir", default="android/fastlane/metadata/android")
     args = ap.parse_args()
-    return upload(args.aab, args.package, args.track, args.status, args.name)
+    return upload(
+        args.aab,
+        args.package,
+        args.track,
+        args.status,
+        args.name,
+        metadata_dir=args.metadata_dir,
+    )
 
 
 if __name__ == "__main__":
