@@ -164,14 +164,36 @@ mixin _NotificationMedicationMixin on _NotificationBase {
       // Heeft de gebruiker dit medicijn vandaag al ingenomen of afgevinkt?
       // Dan geen herinnering meer vandaag.
       final medHandled = await _medHandledToday(medicationId);
+      final todayAt = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      // Alleen relevant als de dosis van vandaag nog moet komen. Is de tijd
+      // al voorbij, dan vuurt de dagelijkse reeks vandaag sowieso niet.
+      final handledBeforeTodayDose = medHandled && todayAt.isAfter(now);
 
-      if (days.length == 7 && !medHandled) {
-        // Every day — use daily repeating schedule. Alleen als er vandaag
-        // nog niets is ingevuld: `DateTimeComponents.time` herhaalt op tijd
-        // en negeert de datum, dus een opgeschoven scheduledDate zou alsnog
-        // vandaag vuren. Daarom hieronder per weekdag plannen zodra vandaag
-        // al is afgevinkt.
-        var scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      if (days.length == 7) {
+        if (handledBeforeTodayDose) {
+          // `DateTimeComponents.time` herhaalt op tijd en negeert de datum:
+          // een scheduledDate van morgen vuurt vandaag alsnog. Plan daarom
+          // alleen de eerstvolgende dosis (morgen) als one-shot; de volgende
+          // herplanning (app-start of WorkManager) zet de dagelijkse reeks
+          // daarna weer op.
+          final tomorrow = todayAt.add(const Duration(days: 1));
+          await _notifications.zonedSchedule(
+            id: notificationId,
+            title: '💊 $medicationName',
+            body: NotifStrings.timeToTakeMedication(daysStr),
+            scheduledDate: tomorrow,
+            notificationDetails: details,
+            androidScheduleMode: canScheduleExact
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: 'medication:$medicationId',
+          );
+          AppLogger.info('Medication reminder scheduled (one-shot tomorrow, today handled): $medicationName at $tomorrow (id=$notificationId, exact=$canScheduleExact)');
+          return;
+        }
+
+        // Every day — use daily repeating schedule.
+        var scheduledDate = todayAt;
         if (scheduledDate.isBefore(now)) {
           scheduledDate = scheduledDate.add(const Duration(days: 1));
         }
@@ -190,24 +212,22 @@ mixin _NotificationMedicationMixin on _NotificationBase {
         );
         AppLogger.info('Medication reminder scheduled (daily): $medicationName at $scheduledDate (id=$notificationId, exact=$canScheduleExact)');
       } else {
-        // Specifieke dagen — óók de dagelijkse reeks wanneer vandaag al is
-        // afgevinkt. Dan kan de occurrence van vandaag met 7 dagen worden
-        // opgeschoven; met DateTimeComponents.time kan dat niet.
+        // Specifieke dagen — schedule each day of the week separately.
         // ISO weekday: Monday=1, Sunday=7
         // tz.TZDateTime: weekday: Monday=1, Sunday=7 (same as ISO)
         for (final dayOfWeek in days) {
+          // De occurrence van vandaag overslaan als de dosis al is
+          // afgevinkt. Niet alleen de datum opschuiven: de plugin berekent
+          // bij dayOfWeekAndTime opnieuw de eerstvolgende occurrence en
+          // zou vandaag alsnog kiezen.
+          if (dayOfWeek == now.weekday && handledBeforeTodayDose) {
+            continue;
+          }
+
           final dayNotificationId = notificationId * 10 + dayOfWeek;
           await _notifications.cancel(id: dayNotificationId);
 
-          var scheduledDate = _nextWeekday(now, dayOfWeek, hour, minute);
-          if (dayOfWeek == now.weekday && medHandled) {
-            // Vandaag is een van de dagen én de gebruiker heeft het medicijn
-            // al afgevinkt — schuif deze specifieke dag een week op.
-            final todayAt = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-            if (todayAt.isAfter(now)) {
-              scheduledDate = todayAt.add(const Duration(days: 7));
-            }
-          }
+          final scheduledDate = _nextWeekday(now, dayOfWeek, hour, minute);
 
           await _notifications.zonedSchedule(
             id: dayNotificationId,
