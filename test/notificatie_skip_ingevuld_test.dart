@@ -42,8 +42,15 @@ void main() {
     });
 
     test('de dagelijkse planning houdt rekening met afgevinkt', () {
-      expect(helper, contains('scheduledDate.isBefore(now) || medHandled'),
+      expect(helper, contains('if (days.length == 7 && !medHandled)'),
           reason: 'een al afgevinkt medicijn mag vandaag niet meer pingen');
+      expect(
+        helper,
+        contains('matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime'),
+        reason:
+            'DateTimeComponents.time negeert de opgeschoven datum; per weekdag '
+            'kan de occurrence van vandaag wel worden overgeslagen',
+      );
     });
   });
 

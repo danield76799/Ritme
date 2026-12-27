@@ -165,10 +165,14 @@ mixin _NotificationMedicationMixin on _NotificationBase {
       // Dan geen herinnering meer vandaag.
       final medHandled = await _medHandledToday(medicationId);
 
-      if (days.length == 7) {
-        // Every day — use daily repeating schedule
+      if (days.length == 7 && !medHandled) {
+        // Every day — use daily repeating schedule. Alleen als er vandaag
+        // nog niets is ingevuld: `DateTimeComponents.time` herhaalt op tijd
+        // en negeert de datum, dus een opgeschoven scheduledDate zou alsnog
+        // vandaag vuren. Daarom hieronder per weekdag plannen zodra vandaag
+        // al is afgevinkt.
         var scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-        if (scheduledDate.isBefore(now) || medHandled) {
+        if (scheduledDate.isBefore(now)) {
           scheduledDate = scheduledDate.add(const Duration(days: 1));
         }
 
@@ -186,7 +190,9 @@ mixin _NotificationMedicationMixin on _NotificationBase {
         );
         AppLogger.info('Medication reminder scheduled (daily): $medicationName at $scheduledDate (id=$notificationId, exact=$canScheduleExact)');
       } else {
-        // Specific days — schedule each day of the week separately
+        // Specifieke dagen — óók de dagelijkse reeks wanneer vandaag al is
+        // afgevinkt. Dan kan de occurrence van vandaag met 7 dagen worden
+        // opgeschoven; met DateTimeComponents.time kan dat niet.
         // ISO weekday: Monday=1, Sunday=7
         // tz.TZDateTime: weekday: Monday=1, Sunday=7 (same as ISO)
         for (final dayOfWeek in days) {
