@@ -383,10 +383,10 @@ class NotificationHelper extends _NotificationBase
     if (kIsWeb) return;
 
     try {
-      const androidDetails = AndroidNotificationDetails(
+      final androidDetails = AndroidNotificationDetails(
         'immediate_notifications',
-        'Directe Notificaties',
-        channelDescription: 'Direct getoonde notificaties',
+        NotifStrings.immediateNotifications,
+        channelDescription: NotifStrings.immediateNotificationsDesc,
         importance: Importance.high,
         priority: Priority.high,
         showWhen: true,
@@ -400,7 +400,7 @@ class NotificationHelper extends _NotificationBase
         presentSound: true,
       );
 
-      const details = NotificationDetails(
+      final details = NotificationDetails(
         android: androidDetails,
         iOS: iosDetails,
       );
@@ -464,10 +464,12 @@ class NotificationHelper extends _NotificationBase
       );
       final details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
+      final formattedTime =
+          '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
       await _notifications.zonedSchedule(
         id: 99999,
-        title: '🧪 Test Notificatie',
-        body: 'Dit is je test notificatie om ${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}',
+        title: NotifStrings.testNotification,
+        body: NotifStrings.testNotificationScheduledBody(formattedTime),
         scheduledDate: scheduledTime,
         notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,

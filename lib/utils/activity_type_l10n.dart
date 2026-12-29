@@ -28,6 +28,10 @@ extension ActivityTypeL10n on String {
       case 'contact':
       case 'eerste contact':
         return l10n.rhythmEersteContact;
+      case '':
+      case 'onbekend':
+      case 'unknown':
+        return l10n.onbekend;
       default:
         return this;
     }
