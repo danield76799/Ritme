@@ -71,7 +71,7 @@ class _RhythmDetailScreenState extends State<RhythmDetailScreen> {
         final isCurrentWeek = i < 7;
 
         for (var activity in dayActivities) {
-          final type = activity['activity_type']?.toString() ?? 'Onbekend';
+          final type = activity['activity_type']?.toString() ?? '';
           final dbName = activityDbType(type);
           final actualTime = activity['actual_time']?.toString();
           final dbTargetTime = activity['target_time']?.toString();

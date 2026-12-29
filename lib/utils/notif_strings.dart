@@ -20,8 +20,15 @@ class NotifStrings {
   static String get medicationReminderShort => _nl ? '💊 Herinnering' : '💊 Reminder';
   static String get dailyReminders => _nl ? 'Dagelijkse Herinneringen' : 'Daily Reminders';
   static String get dailyRemindersDesc => _nl ? 'Dagelijkse herinneringen voor ritualen' : 'Daily reminders for rituals';
+  static String get immediateNotifications =>
+      _nl ? 'Directe Notificaties' : 'Immediate Notifications';
+  static String get immediateNotificationsDesc =>
+      _nl ? 'Direct getoonde notificaties' : 'Immediately shown notifications';
   static String get testNotification => _nl ? '🧪 Test Notificatie' : '🧪 Test Notification';
   static String get testNotificationBody => _nl ? 'Als je dit ziet, werken notificaties!' : 'If you see this, notifications work!';
+  static String testNotificationScheduledBody(String time) => _nl
+      ? 'Dit is je test notificatie om $time'
+      : 'This is your test notification at $time';
   static String get testNotifications => _nl ? 'Test Notificaties' : 'Test Notifications';
   static String get testNotificationsDesc => _nl ? 'Test notificaties voor verifieren van instellingen' : 'Test notifications for verifying settings';
   static String get backupSubject => 'Ritme Backup';
