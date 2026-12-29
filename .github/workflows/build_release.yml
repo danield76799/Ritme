@@ -4,6 +4,17 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      track:
+        description: 'Play Store track'
+        required: false
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - internal
+          - alpha
+          - beta
 
 permissions:
   contents: write
@@ -96,19 +107,21 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    # Automatische upload naar de Play Store (internal track). De productie-
-    # track blijft bewust handmatig: die vereist meestal een expliciete
-    # 'Send for review'-actie van de developer.
+    # Automatische upload naar de Play Store (standaard production, of een
+    # gekozen track bij handmatige workflow_dispatch). Als Google om een
+    # expliciete 'Send for review'-actie vraagt, vangt play_upload.py dat op
+    # met changesNotSentForReview=True.
     #
     # Eenmalige setup: zet de service-account JSON als repository-secret:
     #   gh secret set PLAY_SERVICE_ACCOUNT_JSON < play-service-account.json
     # Zonder secret wordt deze stap overgeslagen (geen fout).
-    - name: Upload naar Play (internal)
+    - name: Upload naar Play (${{ inputs.track || 'production' }})
       if: github.ref == 'refs/heads/main'
       # Een Play-storing mag de build/release niet laten falen.
       continue-on-error: true
       env:
         PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        PLAY_TRACK: ${{ inputs.track || 'production' }}
       run: |
         if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
           echo "Geen PLAY_SERVICE_ACCOUNT_JSON-secret; Play-upload overgeslagen."
@@ -118,5 +131,5 @@ jobs:
         python3 scripts/play_upload.py \
           --aab build/app/outputs/bundle/release/app-release.aab \
           --package com.ritme.ritme.v2 \
-          --track internal \
+          --track "$PLAY_TRACK" \
           --name "Ritme ${{ steps.ver.outputs.name }}"

@@ -3,6 +3,16 @@ allprojects {
         google()
         mavenCentral()
     }
+    configurations.all {
+        resolutionStrategy {
+            // androidx.core 1.19.0 vereist Android Gradle plugin 9.1.0+,
+            // terwijl dit project AGP 8.12.0 gebruikt.
+            force(
+                "androidx.core:core:1.17.0",
+                "androidx.core:core-ktx:1.17.0",
+            )
+        }
+    }
 }
 
 val newBuildDir: Directory =
