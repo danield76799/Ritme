@@ -245,6 +245,7 @@ mixin _NotificationCheckinsMixin on _NotificationBase {
     // hergepland, wel weer met een check voor 'morgen').
     final vandaag = await CheckinStatus.voor(CheckinStatus.dateKey(now));
     final vandaagGedaan = ochtend ? vandaag.ochtend : vandaag.avond;
+    final skipTodayWithOneShot = vandaagGedaan && !scheduled.isBefore(now);
     if (scheduled.isBefore(now) || vandaagGedaan) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
@@ -293,13 +294,16 @@ mixin _NotificationCheckinsMixin on _NotificationBase {
       androidScheduleMode: canScheduleExact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
+      // `DateTimeComponents.time` negeert de datum van morgen en vuurt vandaag
+      // alsnog. Plan daarom bij een al ingevulde dag een one-shot voor morgen.
+      matchDateTimeComponents:
+          skipTodayWithOneShot ? null : DateTimeComponents.time,
       payload: ochtend ? 'checkin:ochtend' : 'checkin:avond',
     );
 
     AppLogger.info(
         'Check-in herinnering gepland: ${ochtend ? 'ochtend' : 'avond'} om $tijd '
-        '(gisterenGemist=$gisterenGemist)');
+        '(gisterenGemist=$gisterenGemist, oneShotMorgen=$skipTodayWithOneShot)');
   }
 
   Future<void> _scheduleBedtijd({required String tijd}) async {
@@ -320,6 +324,7 @@ mixin _NotificationCheckinsMixin on _NotificationBase {
     );
     final vandaagGedaan =
         await CheckinStatus.heeftBedtijd(CheckinStatus.dateKey(now));
+    final skipTodayWithOneShot = vandaagGedaan && !scheduled.isBefore(now);
     if (scheduled.isBefore(now) || vandaagGedaan) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
@@ -361,12 +366,14 @@ mixin _NotificationCheckinsMixin on _NotificationBase {
       androidScheduleMode: canScheduleExact
           ? AndroidScheduleMode.exactAllowWhileIdle
           : AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
+      matchDateTimeComponents:
+          skipTodayWithOneShot ? null : DateTimeComponents.time,
       payload: 'bedtijd:avond',
     );
 
     AppLogger.info(
-        'Bedtijdherinnering gepland om $tijd (vandaagGedaan=$vandaagGedaan)');
+        'Bedtijdherinnering gepland om $tijd '
+        '(vandaagGedaan=$vandaagGedaan, oneShotMorgen=$skipTodayWithOneShot)');
   }
 
 }
