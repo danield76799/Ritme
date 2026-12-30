@@ -115,6 +115,7 @@ mixin _NotificationMedicationMixin on _NotificationBase {
     if (kIsWeb) return;
 
     try {
+      await _ensureTimeZoneInitialized();
       final parts = time.split(':');
       final hour = int.parse(parts[0]);
       final minute = int.parse(parts[1]);
@@ -150,11 +151,13 @@ mixin _NotificationMedicationMixin on _NotificationBase {
       );
       final details = NotificationDetails(android: androidDetails, iOS: iosDetails);
 
-      // Use unique ID to avoid collisions — add 100_000 offset
+      // Use unique ID to avoid collisions — add 10_000 offset
       final notificationId = (medicationId % 90000) + 10000;
+      final snoozeNotificationId = 5000000 + (medicationId % 400000);
 
-      // Cancel any prior version of this notification first
+      // Cancel any prior version of this notification (incl. pending snooze) first
       await _notifications.cancel(id: notificationId);
+      await _notifications.cancel(id: snoozeNotificationId);
 
       // Check exact alarm permission, but ALWAYS schedule — fallback to inexact
       final androidImpl = _notifications.resolvePlatformSpecificImplementation<
@@ -165,9 +168,10 @@ mixin _NotificationMedicationMixin on _NotificationBase {
       // Dan geen herinnering meer vandaag.
       final medHandled = await _medHandledToday(medicationId);
       final todayAt = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-      // Alleen relevant als de dosis van vandaag nog moet komen. Is de tijd
-      // al voorbij, dan vuurt de dagelijkse reeks vandaag sowieso niet.
-      final handledBeforeTodayDose = medHandled && todayAt.isAfter(now);
+      // Alleen relevant als de dosis van vandaag nog moet komen (of op exact
+      // dit moment valt). Is de tijd al voorbij, dan vuurt de dagelijkse reeks
+      // vandaag sowieso niet.
+      final handledBeforeTodayDose = medHandled && !todayAt.isBefore(now);
 
       if (days.length == 7) {
         if (handledBeforeTodayDose) {
@@ -194,7 +198,7 @@ mixin _NotificationMedicationMixin on _NotificationBase {
 
         // Every day — use daily repeating schedule.
         var scheduledDate = todayAt;
-        if (scheduledDate.isBefore(now)) {
+        if (!scheduledDate.isAfter(now)) {
           scheduledDate = scheduledDate.add(const Duration(days: 1));
         }
 
@@ -216,6 +220,9 @@ mixin _NotificationMedicationMixin on _NotificationBase {
         // ISO weekday: Monday=1, Sunday=7
         // tz.TZDateTime: weekday: Monday=1, Sunday=7 (same as ISO)
         for (final dayOfWeek in days) {
+          final dayNotificationId = notificationId * 10 + dayOfWeek;
+          await _notifications.cancel(id: dayNotificationId);
+
           // De occurrence van vandaag overslaan als de dosis al is
           // afgevinkt. Niet alleen de datum opschuiven: de plugin berekent
           // bij dayOfWeekAndTime opnieuw de eerstvolgende occurrence en
@@ -223,9 +230,6 @@ mixin _NotificationMedicationMixin on _NotificationBase {
           if (dayOfWeek == now.weekday && handledBeforeTodayDose) {
             continue;
           }
-
-          final dayNotificationId = notificationId * 10 + dayOfWeek;
-          await _notifications.cancel(id: dayNotificationId);
 
           final scheduledDate = _nextWeekday(now, dayOfWeek, hour, minute);
 
@@ -262,8 +266,11 @@ mixin _NotificationMedicationMixin on _NotificationBase {
         if (id == medicationId) return true;
       }
       return false;
-    } catch (_) {
-      // Bij een leesfout de reminder liever wél tonen dan stilzwijgend weglaten.
+    } catch (e, stackTrace) {
+      // Bij een leesfout de reminder liever wél tonen dan stilzwijgend weglaten,
+      // maar log wel zodat een achtergrond-isolate fout zichtbaar blijft.
+      AppLogger.warning('_medHandledToday kon inname niet lezen voor id=$medicationId: $e',
+          stackTrace: stackTrace);
       return false;
     }
   }
@@ -285,7 +292,9 @@ mixin _NotificationMedicationMixin on _NotificationBase {
     if (kIsWeb) return;
     try {
       final notificationId = (id % 90000) + 10000;
+      final snoozeNotificationId = 5000000 + (id % 400000);
       await _notifications.cancel(id: notificationId);
+      await _notifications.cancel(id: snoozeNotificationId);
       // Also cancel per-day-of-week variants (id*10 + dayOfWeek)
       for (var dayOfWeek = 1; dayOfWeek <= 7; dayOfWeek++) {
         await _notifications.cancel(id: notificationId * 10 + dayOfWeek);
