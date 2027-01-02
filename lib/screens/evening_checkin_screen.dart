@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../utils/bipolar_tag_l10n.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../widgets/schaal_kiezer.dart';
@@ -287,6 +288,7 @@ class _EveningCheckInScreenState extends State<EveningCheckInScreen> {
       } catch (e) {
         AppLogger.error('Herplannen check-in herinnering mislukt', error: e);
       }
+      HapticFeedback.mediumImpact();
       return true;
     } catch (e) {
       AppLogger.error('EveningCheckIn: opslaan mislukt', error: e);

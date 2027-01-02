@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../generated/l10n/app_localizations.dart';
 import '../widgets/schaal_kiezer.dart';
@@ -178,6 +179,7 @@ class _MoodAssessmentScreenState extends State<MoodAssessmentScreen> {
         'berekende_score': result.ritmeScore,
         'flags_json': _encodeFlags(result.bipolarTags),
       });
+      HapticFeedback.mediumImpact();
     } catch (e) {
       debugPrint('MoodAssessment save error: $e');
     }

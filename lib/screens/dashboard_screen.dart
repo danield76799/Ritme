@@ -692,10 +692,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                     sparkline: _slaapSparkline(),
                     footer: _SleepPeriodSwitch(
                       selected: _sleepPeriod,
-                      onChanged: (p) => setState(() {
-                        _sleepPeriod = p;
-                        _recomputeSleepValue();
-                      }),
+                      onChanged: (p) {
+                        HapticFeedback.selectionClick();
+                        setState(() {
+                          _sleepPeriod = p;
+                          _recomputeSleepValue();
+                        });
+                      },
                     ),
                   ),
                 ),
@@ -753,11 +756,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        height: 200,
-                        decoration: AppTheme.cardDecoration(context),
-                        clipBehavior: Clip.antiAlias,
-                        child: WeeklyMoodChart(logs: _weeklyLogs),
+                      Semantics(
+                        label: AppLocalizations.of(context).stemmingTrend,
+                        child: Container(
+                          height: 200,
+                          decoration: AppTheme.cardDecoration(context),
+                          clipBehavior: Clip.antiAlias,
+                          child: WeeklyMoodChart(logs: _weeklyLogs),
+                        ),
                       ),
                     ],
                   ),
@@ -777,11 +783,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        height: 200,
-                        decoration: AppTheme.cardDecoration(context),
-                        clipBehavior: Clip.antiAlias,
-                        child: WeeklySleepChart(slaapPerDag: _sleepPerDay),
+                      Semantics(
+                        label: AppLocalizations.of(context).slaapTrend,
+                        child: Container(
+                          height: 200,
+                          decoration: AppTheme.cardDecoration(context),
+                          clipBehavior: Clip.antiAlias,
+                          child: WeeklySleepChart(slaapPerDag: _sleepPerDay),
+                        ),
                       ),
                     ],
                   ),
@@ -790,6 +799,58 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ),
         ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        height: 68,
+        backgroundColor: theme.colorScheme.surface,
+        indicatorColor: theme.colorScheme.primary.withValues(alpha: 0.16),
+        onDestinationSelected: (index) async {
+          HapticFeedback.selectionClick();
+          switch (index) {
+            case 0:
+              return;
+            case 1:
+              await Navigator.pushNamed(context, '/medication');
+              if (mounted) _loadData();
+              break;
+            case 2:
+              await Navigator.pushNamed(context, '/statistics');
+              if (mounted) _loadData();
+              break;
+            case 3:
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => DagboekScreen(initialDate: _initialDateArg),
+                ),
+              );
+              if (mounted) _loadData();
+              break;
+          }
+        },
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.today_outlined),
+            selectedIcon: const Icon(Icons.today_rounded),
+            label: AppLocalizations.of(context).vandaag,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.medication_outlined),
+            selectedIcon: const Icon(Icons.medication_rounded),
+            label: AppLocalizations.of(context).medicatie,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.bar_chart_outlined),
+            selectedIcon: const Icon(Icons.bar_chart_rounded),
+            label: AppLocalizations.of(context).statistieken,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.book_outlined),
+            selectedIcon: const Icon(Icons.book_rounded),
+            label: AppLocalizations.of(context).dagboek,
+          ),
+        ],
       ),
     );
   }

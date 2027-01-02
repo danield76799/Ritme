@@ -712,16 +712,17 @@ class _ActivityScreenState extends State<ActivityScreen> {
   Widget _buildSleepTimeField(BuildContext context, String label, String value, IconData icon, VoidCallback onTap) {
     final hasValue = value != AppLocalizations.of(context).tikOmTijdInTeStellen;
     
+    final cs = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppTheme.smallRadius),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: hasValue ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.05) : Colors.grey.shade50,
+          color: hasValue ? cs.primary.withValues(alpha: 0.08) : cs.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(AppTheme.smallRadius),
           border: Border.all(
-            color: hasValue ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.3) : Colors.grey.shade300,
+            color: hasValue ? cs.primary.withValues(alpha: 0.35) : cs.outlineVariant,
             width: 1.5,
           ),
         ),
@@ -735,11 +736,11 @@ class _ActivityScreenState extends State<ActivityScreen> {
                 // 2.48:1 in light mode.
                 color: hasValue
                     ? AppTheme.accentOn(Theme.of(context).brightness)
-                    : Colors.grey.shade600,
+                    : cs.outline,
                 borderRadius: BorderRadius.circular(AppTheme.smallRadius),
               ),
               child: Icon(icon, size: 18,
-                  color: Theme.of(context).colorScheme.onPrimary),
+                  color: cs.onPrimary),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -768,7 +769,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
             ),
             Icon(
               Icons.chevron_right,
-              color: Colors.grey.shade400,
+              color: cs.outline,
             ),
           ],
         ),
@@ -785,7 +786,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
           const SizedBox(height: 12),
           Text(
             _errorMessage!,
-            style: TextStyle(fontSize: 16, color: Colors.red[600]),
+            style: TextStyle(fontSize: 16, color: AppTheme.danger(context)),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -804,6 +805,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
   }
 
   Widget _buildCompactActivityCard(int index) {
+    final cs = Theme.of(context).colorScheme;
     final activity = _activiteiten[index];
     String naam = activity['naam'];
     IconData icoon = activity['icoon'] ?? Icons.circle;
@@ -822,10 +824,10 @@ class _ActivityScreenState extends State<ActivityScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
         border: Border.all(
-          color: isDone ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.3) : Colors.grey.shade100,
+          color: isDone ? cs.primary.withValues(alpha: 0.35) : cs.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: Material(
@@ -841,13 +843,13 @@ class _ActivityScreenState extends State<ActivityScreen> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: isDone ? Theme.of(context).colorScheme.primary : Colors.grey.shade100,
+                    color: isDone ? cs.primary : cs.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(AppTheme.smallRadius),
                   ),
                   child: Icon(
                     icoon,
                     size: 20,
-                    color: isDone ? Colors.white : Colors.grey.shade500,
+                    color: isDone ? cs.onPrimary : cs.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: 12),

@@ -162,10 +162,10 @@ class _WeeklySleepChartState extends State<WeeklySleepChart> {
                             index % labelStap == 0 || index == titles.length - 1;
                         if (!toonLabel) return const Text('');
                         return Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
+                          padding: const EdgeInsets.only(top: 6.0),
                           child: Text(
                             titles[index],
-                            style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
+                            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75)),
                           ),
                         );
                       },
@@ -174,12 +174,13 @@ class _WeeklySleepChartState extends State<WeeklySleepChart> {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
+                      reservedSize: 28,
                       interval: 3,
                       getTitlesWidget: (value, meta) {
                         // Uren-as: 0 (geen slaap), 6 en de bovenkant.
-                        if (value == 0) return const Text('0', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold));
+                        if (value == 0) return const Text('0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold));
                         if (value == 6 || value == maxUren) {
-                          return Text(value.toInt().toString(), style: const TextStyle(fontSize: 10));
+                          return Text(value.toInt().toString(), style: const TextStyle(fontSize: 12));
                         }
                         return const Text('');
                       },
