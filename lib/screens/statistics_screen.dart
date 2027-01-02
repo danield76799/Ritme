@@ -563,15 +563,22 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             bottomTitles: AxisTitles(sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 22,
+              reservedSize: 28,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
-                if (index >= 0 && index < _logs.length) {
+                final step = _logs.length > 7 ? (_logs.length / 5).ceil() : 1;
+                if (index >= 0 && index < _logs.length && (index % step == 0 || index == _logs.length - 1)) {
                   final dateStr = _logs[index]['date'] as String? ?? '';
                   if (dateStr.length >= 10) {
                     return Padding(
-                      padding: const EdgeInsets.only(top: 4.0),
-                      child: Text('${dateStr.substring(8)}/${dateStr.substring(5, 7)}', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
+                      padding: const EdgeInsets.only(top: 6.0),
+                      child: Text(
+                        '${dateStr.substring(8)}/${dateStr.substring(5, 7)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
                     );
                   }
                 }
@@ -584,22 +591,22 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
             LineChartBarData(
               spots: spots,
               isCurved: true,
-              color: Colors.orange,
+              color: AppTheme.warning,
               barWidth: 3,
               dotData: FlDotData(
                 show: true,
                 getDotPainter: (spot, percent, barData, index) {
                   return FlDotCirclePainter(
                     radius: 4,
-                    color: Colors.orange,
+                    color: AppTheme.warning,
                     strokeWidth: 2,
-                    strokeColor: Colors.white,
+                    strokeColor: Theme.of(context).colorScheme.surface,
                   );
                 },
               ),
               belowBarData: BarAreaData(
                 show: true,
-                color: Colors.orange.withValues(alpha: 0.1),
+                color: AppTheme.warning.withValues(alpha: 0.12),
               ),
             ),
           ],
@@ -643,7 +650,7 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
             barRods: [
               BarChartRodData(
                 toY: slaapUren.clamp(0.0, 12.0),
-                color: Colors.blue,
+                color: Theme.of(context).colorScheme.primary,
                 width: 16,
                 borderRadius: BorderRadius.circular(4),
               )
@@ -679,17 +686,27 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             bottomTitles: AxisTitles(sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 22,
+              reservedSize: 28,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
                 // Labels komen uit barDatums (niet uit _logs): de balken zijn
                 // compact geteld, dus index -> _logs zou verschoven datums geven.
                 if (index >= 0 && index < barDatums.length) {
+                  final step = barDatums.length > 7 ? (barDatums.length / 5).ceil() : 1;
+                  if (index % step != 0 && index != barDatums.length - 1) {
+                    return const Text('');
+                  }
                   final dateStr = barDatums[index];
                   if (dateStr.length >= 10) {
                     return Padding(
-                      padding: const EdgeInsets.only(top: 4.0),
-                      child: Text('${dateStr.substring(8)}/${dateStr.substring(5, 7)}', style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
+                      padding: const EdgeInsets.only(top: 6.0),
+                      child: Text(
+                        '${dateStr.substring(8)}/${dateStr.substring(5, 7)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
                     );
                   }
                 }
@@ -707,37 +724,42 @@ class _StatistiekenSchermState extends State<StatistiekenScherm> {
   // --- HULP WIDGETS ---
 
   Widget _bouwGrafiekKaart({required String titel, required Widget child}) {
-    return Container(
-      width: double.infinity,
-      height: 250,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(AppTheme.smallRadius),
-        border: AppTheme.cardBorder(context),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(titel, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color)),
-          const SizedBox(height: 16),
-          Expanded(child: child),
-        ],
+    final cs = Theme.of(context).colorScheme;
+    return Semantics(
+      label: titel,
+      child: Container(
+        width: double.infinity,
+        height: 256,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cs.surface,
+          borderRadius: BorderRadius.circular(AppTheme.smallRadius),
+          border: AppTheme.cardBorder(context),
+          boxShadow: [BoxShadow(color: cs.shadow.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 4))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titel, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Theme.of(context).textTheme.bodyMedium?.color)),
+            const SizedBox(height: 16),
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }
 
   Widget _bouwLegePlaceholder(String titel) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       height: 160,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(AppTheme.smallRadius),
         border: AppTheme.cardBorder(context),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: cs.shadow.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

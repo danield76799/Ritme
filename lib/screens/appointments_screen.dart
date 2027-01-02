@@ -92,17 +92,17 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(l10n.afspraakHerinneringGepland(datum)),
-            backgroundColor: Colors.green),
+            backgroundColor: AppTheme.success),
       );
     } else if (fout == 'verleden') {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
             content: Text(l10n.afspraakHerinneringVerleden),
-            backgroundColor: Colors.orange),
+            backgroundColor: AppTheme.warning),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.fout(fout)), backgroundColor: Colors.red),
+        SnackBar(content: Text(l10n.fout(fout)), backgroundColor: AppTheme.error),
       );
     }
   }
@@ -132,7 +132,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
             await db.deleteMedicalAppointment(appointmentId);
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context).afspraakVerwijderd), backgroundColor: Colors.green),
+              SnackBar(content: Text(AppLocalizations.of(context).afspraakVerwijderd), backgroundColor: AppTheme.success),
             );
             // Reload appointments after a small delay to ensure dialog is closed
             await Future.delayed(const Duration(milliseconds: 100));
@@ -146,7 +146,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
           debugPrint('Delete error: $e');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(AppLocalizations.of(context).konAfspraakVerwijderen(e)), backgroundColor: Colors.red),
+              SnackBar(content: Text(AppLocalizations.of(context).konAfspraakVerwijderen(e)), backgroundColor: AppTheme.error),
             );
           }
         }
@@ -339,19 +339,30 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
           ),
           // Right side - action buttons (in their own mini-column)
           Container(
-            color: Colors.grey.shade50,
+            color: Theme.of(context).colorScheme.surfaceContainerLowest,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => _editAppointment(appointment),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      alignment: Alignment.center,
-                      child: const Icon(Icons.edit, size: 24, color: Colors.blue),
+                Semantics(
+                  button: true,
+                  label: AppLocalizations.of(context).afspraakBewerken,
+                  child: Tooltip(
+                    message: AppLocalizations.of(context).afspraakBewerken,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => _editAppointment(appointment),
+                        child: Container(
+                          width: 48,
+                          height: 48,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.edit,
+                            size: 24,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -602,7 +613,11 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(AppTheme.smallRadius),
-            border: Border.all(color: field.errorText != null ? Colors.red : Colors.grey.shade400),
+            border: Border.all(
+              color: field.errorText != null
+                  ? Theme.of(context).colorScheme.error
+                  : Theme.of(context).colorScheme.outline,
+            ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
@@ -614,7 +629,9 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
                   Text(
                     AppLocalizations.of(context).datumFormaatLabel,
                     style: TextStyle(
-                      color: field.errorText != null ? Colors.red : AppTheme.mutedText(context),
+                      color: field.errorText != null
+                          ? Theme.of(context).colorScheme.error
+                          : AppTheme.mutedText(context),
                       fontSize: 14,
                     ),
                   ),
@@ -650,12 +667,7 @@ class _AppointmentDialogState extends State<_AppointmentDialog> {
             : const TimeOfDay(hour: 9, minute: 0),
           builder: (context, child) {
             return Theme(
-              data: Theme.of(context).copyWith(
-                colorScheme: ColorScheme.light(
-                  primary: Theme.of(context).colorScheme.primary,
-                  surface: Colors.white,
-                ),
-              ),
+              data: Theme.of(context),
               child: child!,
             );
           },

@@ -51,10 +51,16 @@ class VandaagStrip extends StatelessWidget {
                 color: cs.outlineVariant.withValues(alpha: 0.5),
               ),
             Expanded(
-              child: InkWell(
-                onTap: items[i].onTap,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
+              child: Semantics(
+                button: items[i].onTap != null,
+                label: items[i].delta != null
+                    ? '${items[i].label}: ${items[i].value}, ${items[i].delta}'
+                    : '${items[i].label}: ${items[i].value}',
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: items[i].onTap,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,6 +121,7 @@ class VandaagStrip extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
               ),
             ),
             ], // sluit de spread-lijst van de for

@@ -198,10 +198,10 @@ class _WeeklyMoodChartState extends State<WeeklyMoodChart> {
                             index % labelStap == 0 || index == titles.length - 1;
                         if (!toonLabel) return const Text('');
                         return Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
+                          padding: const EdgeInsets.only(top: 6.0),
                           child: Text(
                             titles[index],
-                            style: TextStyle(fontSize: 10, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)),
+                            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75)),
                           ),
                         );
                       },
@@ -210,11 +210,12 @@ class _WeeklyMoodChartState extends State<WeeklyMoodChart> {
                   leftTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
+                      reservedSize: 28,
                       interval: 2,
                       getTitlesWidget: (value, meta) {
                         // SRM -5 tot +5 labels
-                        if (value == 0) return const Text('0', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold));
-                        if (value == -5 || value == 5) return Text(value.toInt().toString(), style: const TextStyle(fontSize: 10));
+                        if (value == 0) return const Text('0', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold));
+                        if (value == -5 || value == 5) return Text(value.toInt().toString(), style: const TextStyle(fontSize: 12));
                         return const Text('');
                       },
                     ),

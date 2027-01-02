@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../widgets/schaal_kiezer.dart';
 import '../service_locator.dart';
@@ -404,6 +405,7 @@ class _MorningCheckInScreenState extends State<MorningCheckInScreen> {
     if (!mounted) return;
     setState(() => _isSaving = false);
     if (opgeslagen) {
+      HapticFeedback.mediumImpact();
       // Vandaag is de check-in ingevuld — de herinnering van vandaag hoeft niet meer.
       try {
         await NotificationHelper.instance.rescheduleCheckinReminders();

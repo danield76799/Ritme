@@ -230,10 +230,12 @@ extension _DashboardCards on _DashboardScreenState {
             dag.day == _selectedDate.day) {
           return;
         }
+        HapticFeedback.selectionClick();
         _updateState(() => _selectedDate = dag);
         _loadDataForDate(dag);
       },
       onShiftWeek: (stap) {
+        HapticFeedback.selectionClick();
         final nieuw = _selectedDate.add(Duration(days: stap * 7));
         _updateState(() => _selectedDate = nieuw);
         _loadDataForDate(nieuw);

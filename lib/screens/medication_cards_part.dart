@@ -348,7 +348,12 @@ extension _MedicationCards on _MedicationScreenState {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _stepButton(Icons.remove_rounded, count > 0 ? () => _setPrnCount(configId, count - 1) : null, cs),
+            _stepButton(
+              Icons.remove_rounded,
+              count > 0 ? () => _setPrnCount(configId, count - 1) : null,
+              cs,
+              semanticLabel: '-1',
+            ),
             SizedBox(
               width: 44,
               child: Column(
@@ -370,7 +375,12 @@ extension _MedicationCards on _MedicationScreenState {
                 ],
               ),
             ),
-            _stepButton(Icons.add_rounded, () => _setPrnCount(configId, count + 1), cs),
+            _stepButton(
+              Icons.add_rounded,
+              () => _setPrnCount(configId, count + 1),
+              cs,
+              semanticLabel: '+1',
+            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -384,22 +394,35 @@ extension _MedicationCards on _MedicationScreenState {
     );
   }
 
-  Widget _stepButton(IconData icon, VoidCallback? onPressed, ColorScheme cs) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: Opacity(
-          opacity: onPressed == null ? 0.35 : 1,
-          child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
+  Widget _stepButton(
+    IconData icon,
+    VoidCallback? onPressed,
+    ColorScheme cs, {
+    required String semanticLabel,
+  }) {
+    return Semantics(
+      button: true,
+      enabled: onPressed != null,
+      label: semanticLabel,
+      child: Tooltip(
+        message: semanticLabel,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(12),
+            child: Opacity(
+              opacity: onPressed == null ? 0.35 : 1,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 18, color: cs.primary),
+              ),
             ),
-            child: Icon(icon, size: 18, color: cs.primary),
           ),
         ),
       ),
@@ -674,38 +697,62 @@ extension _MedicationCards on _MedicationScreenState {
   }
 
   Widget _buildEditBtn({required VoidCallback? onPressed}) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppTheme.smallRadius),
-        child: Container(
-          width: 34, height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Theme.of(context).colorScheme.primary.withAlpha(25),
+    final label = AppLocalizations.of(context).medicatieWijzigen;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(AppTheme.smallRadius),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.primary.withAlpha(25),
+              ),
+              child: Icon(
+                Icons.edit_outlined,
+                size: 18,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
           ),
-          child: Icon(Icons.edit_outlined, size: 18,
-              color: Theme.of(context).colorScheme.primary),
         ),
       ),
     );
   }
 
   Widget _buildDeleteBtn({required VoidCallback? onPressed}) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppTheme.smallRadius),
-        child: Container(
-          width: 34, height: 34,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppTheme.danger(context).withValues(alpha: 0.10),
+    final label = AppLocalizations.of(context).medicatieStoppenTitel;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onPressed,
+            borderRadius: BorderRadius.circular(AppTheme.smallRadius),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppTheme.danger(context).withValues(alpha: 0.10),
+              ),
+              child: Icon(
+                Icons.stop_circle_outlined,
+                size: 18,
+                color: AppTheme.danger(context),
+              ),
+            ),
           ),
-          child: Icon(Icons.stop_circle_outlined, size: 18,
-              color: AppTheme.danger(context)),
         ),
       ),
     );

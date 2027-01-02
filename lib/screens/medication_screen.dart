@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import 'package:intl/intl.dart';
 import '../service_locator.dart';
@@ -225,6 +226,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
 
   Future<void> _setPrnCount(int configId, int newCount) async {
     final clamped = newCount.clamp(0, 99);
+    HapticFeedback.selectionClick();
     try {
       // Bewaar een bestaande per-dag-dosering als die er is; anders de config.
       final existingIntakes = await db.getMedicationIntake(_formattedDate);
@@ -276,6 +278,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
   }
 
   Future<void> _toggleIntake(int configId) async {
+    HapticFeedback.lightImpact();
     try {
       final current = _intakesForDay[configId] ?? 0;
       final newVal = current > 0 ? 0 : 1;
